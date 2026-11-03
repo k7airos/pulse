@@ -7,6 +7,7 @@
 - `scripts/seed-demo.mjs` generates demo traffic for trying the UI.
 - Removed server-specific deploy files (pm2 config, SSH deploy script, deploy env example); example hostnames are now `example.com`.
 - Icons never fall back to a third-party API at runtime.
+- The Nuxt module moved from `modules/nuxt-pulse` to `packages/nuxt-pulse` and is published to npm as `@akairos/nuxt-pulse`, so sites install it instead of copying the folder.
 
 ## 0.2.1 — 2026-10-27
 

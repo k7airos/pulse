@@ -77,7 +77,7 @@ PULSE_DATA_DIR=./.data PORT=4592 node .output/server/index.mjs
 ## 埋点
 
 - **脚本标签：** `window.pulse.track('signup', { plan: 'pro' })` 发送自定义事件；加上 `data-do-not-track="true"` 会遵守浏览器的"请勿跟踪"设置。
-- **Nuxt：** [`modules/nuxt-pulse`](./modules/nuxt-pulse) 提供自动页面浏览和 `trackPulseEvent`。
+- **Nuxt：** [`@akairos/nuxt-pulse`](./packages/nuxt-pulse)（`pnpm add @akairos/nuxt-pulse`）提供自动页面浏览和 `trackPulseEvent`。
 - **服务端：** 用 `collect` 权限的 Key 调用 `POST /v1/collect` 或 `/v1/collect/batch`。
 
 ## 30 秒看懂 API

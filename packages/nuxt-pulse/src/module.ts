@@ -13,8 +13,9 @@ export interface ModuleOptions {
 
 export default defineNuxtModule<ModuleOptions>({
   meta: {
-    name: 'nuxt-pulse',
+    name: '@akairos/nuxt-pulse',
     configKey: 'pulse',
+    compatibility: { nuxt: '>=4.0.0' },
   },
   defaults: {
     host: '',
@@ -39,6 +40,7 @@ export default defineNuxtModule<ModuleOptions>({
       { name: 'trackPulseEvent', from: resolver.resolve('./runtime/composables') },
       { name: 'trackPulsePageview', from: resolver.resolve('./runtime/composables') },
       { name: 'usePulse', from: resolver.resolve('./runtime/composables') },
+      { name: 'PulseProps', type: true, from: resolver.resolve('./runtime/composables') },
     ])
   },
 })

@@ -77,7 +77,7 @@ Countries come from `CF-IPCountry`, `X-Vercel-IP-Country` or `X-Country-Code` wh
 ## Tracking
 
 - **Script tag:** `window.pulse.track('signup', { plan: 'pro' })` sends a custom event; `data-do-not-track="true"` honours the browser's DNT setting.
-- **Nuxt:** the module in [`modules/nuxt-pulse`](./modules/nuxt-pulse) adds automatic page views and `trackPulseEvent`.
+- **Nuxt:** [`@akairos/nuxt-pulse`](./packages/nuxt-pulse) (`pnpm add @akairos/nuxt-pulse`) adds automatic page views and `trackPulseEvent`.
 - **Server side:** `POST /v1/collect` or `/v1/collect/batch` with a `collect` key.
 
 ## API in 30 seconds

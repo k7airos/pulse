@@ -1,0 +1,37 @@
+{
+  "name": "@akairos/nuxt-pulse",
+  "version": "1.0.0",
+  "description": "Nuxt module for Pulse analytics: automatic page views and custom events",
+  "license": "MIT",
+  "author": "Kairos",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/k7airos/pulse.git",
+    "directory": "packages/nuxt-pulse"
+  },
+  "homepage": "https://github.com/k7airos/pulse/tree/main/packages/nuxt-pulse#readme",
+  "keywords": ["nuxt", "nuxt-module", "analytics", "pulse"],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/types.d.mts",
+      "import": "./dist/module.mjs"
+    }
+  },
+  "main": "./dist/module.mjs",
+  "types": "./dist/types.d.mts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "nuxt-module-build prepare && nuxt-module-build build",
+    "prepack": "pnpm build"
+  },
+  "dependencies": {
+    "@nuxt/kit": "^4.0.0"
+  },
+  "devDependencies": {
+    "@nuxt/module-builder": "^1.0.3",
+    "@nuxt/schema": "^4.6.4",
+    "nuxt": "^4.6.4",
+    "typescript": "^5.9.3"
+  }
+}

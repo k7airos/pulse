@@ -1,3 +1,5 @@
+import { useRuntimeConfig } from '#imports'
+
 export type PulseProps = Record<string, string | number | boolean>
 
 // First hit of a page load reports document.referrer; later SPA navigations report the

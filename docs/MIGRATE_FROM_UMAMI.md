@@ -12,7 +12,7 @@ Pulse does not import Umami's database. The safe path is to run both side by sid
      data-website-id="ws_xxx" data-auto-track="true"></script>
    ```
 
-   For Nuxt, use the bundled module (`modules/nuxt-pulse`) with `NUXT_PUBLIC_PULSE_HOST` and `NUXT_PUBLIC_PULSE_WEBSITE_ID`.
+   For Nuxt, use [`@akairos/nuxt-pulse`](../packages/nuxt-pulse) with `NUXT_PUBLIC_PULSE_HOST` and `NUXT_PUBLIC_PULSE_WEBSITE_ID`.
 3. Send custom events with the same names to both (`window.pulse.track('signup', { plan: 'pro' })`).
 4. Compare over a representative traffic window:
 

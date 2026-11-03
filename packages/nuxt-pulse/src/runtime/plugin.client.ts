@@ -1,6 +1,8 @@
+import { defineNuxtPlugin, useRouter, useRuntimeConfig } from '#imports'
+import type { Plugin } from 'nuxt/app'
 import { trackPulsePageview } from './composables'
 
-export default defineNuxtPlugin((nuxtApp) => {
+const plugin: Plugin = defineNuxtPlugin(() => {
   const c = useRuntimeConfig().public.pulse as {
     enabled?: boolean
     autoTrack?: boolean
@@ -16,3 +18,5 @@ export default defineNuxtPlugin((nuxtApp) => {
     void trackPulsePageview(path)
   })
 })
+
+export default plugin
