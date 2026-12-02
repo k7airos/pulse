@@ -1,6 +1,10 @@
 {
   "name": "@akairos/nuxt-pulse",
   "version": "1.0.0",
+  "private": false,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Nuxt module for Pulse analytics: automatic page views and custom events",
   "license": "MIT",
   "author": "Kairos",

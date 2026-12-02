@@ -42,8 +42,8 @@ Props are flat `string | number | boolean` values. The first hit of a page load 
 ## Release
 
 ```bash
-pnpm install && pnpm build
-npm publish --access public
+pnpm release:module                              # from repo root: bump, commit & tag nuxt-pulse-v*
+pnpm --dir packages/nuxt-pulse publish           # publishConfig.access is set to public
 ```
 
 Bump the major version when the collect payload changes in a way older Pulse servers do not accept.

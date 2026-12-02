@@ -15,7 +15,8 @@
     "test:e2e": "vitest run --config tests/e2e/vitest.e2e.config.ts",
     "mcp": "node server/mcp/stdio.ts",
     "changelog": "changelogen --output CHANGELOG.md -r $npm_package_version",
-    "release": "bumpp package.json --all --execute \"pnpm changelog\""
+    "release": "bumpp package.json --all --execute \"pnpm changelog\"",
+    "release:module": "bumpp packages/nuxt-pulse/package.json -c \"chore(nuxt-pulse): release v%s\" -t \"nuxt-pulse-v%s\""
   },
   "changelog": {
     "output": "CHANGELOG.md"
