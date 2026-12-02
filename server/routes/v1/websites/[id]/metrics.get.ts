@@ -1,4 +1,4 @@
-import { intParam } from '../../../../utils/http'
+import { intParam, parseOptionalStringParam } from '../../../../utils/http'
 import { loadSite, resolveRange } from '../../../../utils/siteRequest'
 import { getBreakdown } from '../../../../utils/store/events'
 import { FILTER_KEYS, parseFilters } from '../../../../utils/store/filters'
@@ -11,7 +11,7 @@ import type { FilterKey } from '../../../../utils/store/filters'
 export default defineEventHandler(async (event) => {
   const site = await loadSite(event, 'read')
   const q = getQuery(event)
-  const type = (typeof q.type === 'string' && q.type) || 'path'
+  const type = parseOptionalStringParam(q.type, 'type') || 'path'
   if (!FILTER_KEYS.includes(type as FilterKey)) {
     throw createError({ statusCode: 400, statusMessage: `type must be one of ${FILTER_KEYS.join('|')}` })
   }

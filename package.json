@@ -1,6 +1,6 @@
 {
   "name": "pulse",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -8,11 +8,16 @@
     "dev": "nuxt dev --port 4592",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "mcp": "node server/mcp/stdio.ts"
   },
   "dependencies": {
     "@akairos/design": "^1.0.0",
     "@iconify-json/lucide": "^1.2.147",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@nuxt/ui": "^4.12.0",
     "@nuxtjs/i18n": "^10.6.0",
     "better-sqlite3": "^13.0.3",
@@ -28,7 +33,11 @@
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^26.6.5",
-    "typescript": "^5.9.3"
+    "h3": "1.15.11",
+    "playwright-core": "^1.65.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.3.14"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -39,7 +48,7 @@
       "esbuild@>=0.27.3 <0.28.1": ">=0.28.1"
     }
   },
-  "description": "Lightweight, API-key-first web analytics: pageviews, events, goals, funnels. A small self-hosted alternative to Umami.",
+  "description": "Self-hosted, Agent-first product analytics and growth platform: pageviews, funnels, cohort retention, attribution, experiments, VOC, and MCP — backed by a single SQLite file.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -52,6 +61,11 @@
   "keywords": [
     "analytics",
     "web-analytics",
+    "product-analytics",
+    "growth",
+    "attribution",
+    "funnels",
+    "mcp",
     "self-hosted",
     "umami-alternative",
     "privacy",

@@ -22,8 +22,38 @@ useSeoMeta({
 
 const toast = useToast()
 const { formatNum } = useFormat()
-const { apiKey, error, ready, loggingIn, isLoggedIn, login, logout, api } = usePulseAdmin()
+const {
+  error,
+  ready,
+  loggingIn,
+  isLoggedIn,
+  needsSetup,
+  requiresBootstrapKey,
+  initAuth,
+  setup,
+  loginWithPassword,
+  loginWithKey,
+  logout,
+  api,
+} = usePulseAdmin()
 
+await useAsyncData('pulse-auth-init', async () => {
+  await initAuth()
+  return true
+})
+
+const identifier = ref('')
+const password = ref('')
+const rememberMe = ref(false)
+
+const setupBootstrapKey = ref('')
+const setupUsername = ref('admin')
+const setupEmail = ref('')
+const setupPassword = ref('')
+const setupConfirm = ref('')
+const localAuthError = ref('')
+
+const showKeyFallback = ref(false)
 const keyInput = ref('')
 const sites = ref<SiteRow[]>([])
 const loading = ref(false)
@@ -50,7 +80,7 @@ function win(s: SiteRow) {
 }
 
 async function load(silent = false) {
-  if (!apiKey.value)
+  if (!isLoggedIn.value)
     return
   if (!silent)
     loading.value = true
@@ -141,8 +171,56 @@ function ariaSort(k: SortKey) {
   return sortDir.value === 'asc' ? 'ascending' : 'descending'
 }
 
-async function onLogin() {
-  const ok = await login(keyInput.value)
+async function onSetup() {
+  localAuthError.value = ''
+  if (setupPassword.value.length < 12) {
+    localAuthError.value = t('setup.passwordTooShort')
+    return
+  }
+  if (setupPassword.value !== setupConfirm.value) {
+    localAuthError.value = t('setup.passwordMismatch')
+    return
+  }
+  const ok = await setup({
+    username: setupUsername.value,
+    email: setupEmail.value,
+    password: setupPassword.value,
+    bootstrapKey: setupBootstrapKey.value,
+  })
+  if (ok) {
+    setupBootstrapKey.value = ''
+    setupPassword.value = ''
+    setupConfirm.value = ''
+    toast.add({ title: t('setup.success'), color: 'success' })
+    await load()
+  }
+  else if (error.value === t('apiErrors.alreadyInitialized') || error.value === 'Admin account already initialized') {
+    const setupErr = error.value
+    await initAuth(true)
+    if (isLoggedIn.value)
+      await load()
+    else
+      error.value = setupErr
+  }
+}
+
+async function onPasswordLogin() {
+  localAuthError.value = ''
+  const ok = await loginWithPassword({
+    identifier: identifier.value,
+    password: password.value,
+    rememberMe: rememberMe.value,
+  })
+  if (ok) {
+    password.value = ''
+    toast.add({ title: t('login.success'), color: 'success' })
+    await load()
+  }
+}
+
+async function onKeyLogin() {
+  localAuthError.value = ''
+  const ok = await loginWithKey(keyInput.value)
   if (ok) {
     keyInput.value = ''
     toast.add({ title: t('login.success'), color: 'success' })
@@ -150,13 +228,14 @@ async function onLogin() {
   }
 }
 
-function onLogout() {
-  logout()
+async function onLogout() {
+  await logout()
   sites.value = []
   loaded.value = false
   createdFlash.value = ''
   createOpen.value = false
   toast.add({ title: t('login.loggedOut'), color: 'neutral' })
+  await initAuth(true)
 }
 
 function openCreate() {
@@ -216,18 +295,20 @@ function closeCreate() {
 
 // 约每分钟静默刷新一次，页面不可见时暂停
 let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  if (apiKey.value)
+onMounted(async () => {
+  if (!ready.value)
+    await initAuth()
+  if (isLoggedIn.value)
     void load()
   timer = setInterval(() => {
-    if (document.visibilityState === 'visible' && apiKey.value && !createOpen.value)
+    if (document.visibilityState === 'visible' && isLoggedIn.value && !createOpen.value)
       void load(true)
   }, 60_000)
 })
 onBeforeUnmount(() => clearInterval(timer))
 
 watch(ready, (v) => {
-  if (v && apiKey.value && !loaded.value)
+  if (v && isLoggedIn.value && !loaded.value)
     void load()
 })
 </script>
@@ -236,38 +317,133 @@ watch(ready, (v) => {
   <div class="min-h-screen">
     <AppHeader :show-logout="isLoggedIn" @logout="onLogout" />
 
-    <!-- 登录 -->
+    <!-- 初始化或登录 -->
     <main
       v-if="ready && !isLoggedIn"
-      class="mx-auto flex w-full max-w-sm flex-col px-4 pt-[14vh]"
+      class="mx-auto flex w-full max-w-sm flex-col px-4 pt-[10vh]"
     >
       <div class="rounded-lg border border-default bg-default p-5">
-        <h1 class="text-base font-semibold text-highlighted">
-          {{ $t('login.title') }}
-        </h1>
-        <p class="mt-1 text-xs text-muted">
-          {{ $t('login.hint') }}
-        </p>
-        <form class="mt-4 space-y-3" @submit.prevent="onLogin">
-          <UFormField :label="$t('login.keyLabel')">
-            <UInput
-              v-model="keyInput"
-              type="password"
-              :placeholder="$t('login.keyPlaceholder')"
-              autocomplete="off"
-              class="w-full"
-              autofocus
-            />
-          </UFormField>
-          <UAlert v-if="error" color="error" variant="subtle" :title="error" />
-          <UButton block type="submit" color="primary" :loading="loggingIn">
-            {{ $t('login.submit') }}
-          </UButton>
-        </form>
-        <p class="mt-3 text-[11px] text-muted">
-          {{ $t('login.prodHint') }}
-          <code class="font-mono-tight">PULSE_DATA_DIR/BOOTSTRAP_ADMIN_KEY.txt</code>
-        </p>
+        <template v-if="needsSetup">
+          <h1 class="text-base font-semibold text-highlighted">
+            {{ $t('setup.title') }}
+          </h1>
+          <p class="mt-1 text-xs text-muted">
+            {{ $t('setup.hint') }}
+          </p>
+          <form class="mt-4 space-y-3" @submit.prevent="onSetup">
+            <UFormField
+              v-if="requiresBootstrapKey"
+              :label="$t('setup.bootstrapKeyLabel')"
+              :hint="$t('setup.bootstrapKeyHint')"
+              required
+            >
+              <UInput
+                v-model="setupBootstrapKey"
+                type="password"
+                :placeholder="$t('setup.bootstrapKeyPlaceholder')"
+                autocomplete="off"
+                class="w-full"
+                autofocus
+              />
+            </UFormField>
+            <UFormField :label="$t('setup.usernameLabel')" required>
+              <UInput
+                v-model="setupUsername"
+                autocomplete="username"
+                class="w-full"
+                :autofocus="!requiresBootstrapKey"
+              />
+            </UFormField>
+            <UFormField :label="$t('setup.emailLabel')">
+              <UInput
+                v-model="setupEmail"
+                type="email"
+                :placeholder="$t('setup.emailPlaceholder')"
+                autocomplete="email"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField :label="$t('setup.passwordLabel')" :hint="$t('setup.passwordHint')" required>
+              <UInput
+                v-model="setupPassword"
+                type="password"
+                autocomplete="new-password"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField :label="$t('setup.confirmPasswordLabel')" required>
+              <UInput
+                v-model="setupConfirm"
+                type="password"
+                autocomplete="new-password"
+                class="w-full"
+              />
+            </UFormField>
+            <UAlert v-if="localAuthError || error" color="error" variant="subtle" :title="localAuthError || error" />
+            <UButton block type="submit" color="primary" :loading="loggingIn">
+              {{ $t('setup.submit') }}
+            </UButton>
+          </form>
+        </template>
+
+        <template v-else>
+          <h1 class="text-base font-semibold text-highlighted">
+            {{ $t('login.title') }}
+          </h1>
+          <p class="mt-1 text-xs text-muted">
+            {{ $t('login.hint') }}
+          </p>
+          <form class="mt-4 space-y-3" @submit.prevent="onPasswordLogin">
+            <UFormField :label="$t('login.identifierLabel')">
+              <UInput
+                v-model="identifier"
+                :placeholder="$t('login.identifierPlaceholder')"
+                autocomplete="username"
+                class="w-full"
+                autofocus
+              />
+            </UFormField>
+            <UFormField :label="$t('login.passwordLabel')">
+              <UInput
+                v-model="password"
+                type="password"
+                :placeholder="$t('login.passwordPlaceholder')"
+                autocomplete="current-password"
+                class="w-full"
+              />
+            </UFormField>
+            <UCheckbox v-model="rememberMe" :label="$t('login.rememberMe')" />
+            <UAlert v-if="localAuthError || error" color="error" variant="subtle" :title="localAuthError || error" />
+            <UButton block type="submit" color="primary" :loading="loggingIn">
+              {{ $t('login.submit') }}
+            </UButton>
+          </form>
+        </template>
+
+        <div class="mt-4 border-t border-default pt-3">
+          <button
+            type="button"
+            class="flex w-full items-center justify-between text-left text-xs font-medium text-muted hover:text-highlighted"
+            @click="showKeyFallback = !showKeyFallback"
+          >
+            <span>{{ $t('login.keyToggle') }}</span>
+            <UIcon :name="showKeyFallback ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" class="size-3.5" />
+          </button>
+          <form v-if="showKeyFallback" class="mt-3 space-y-2.5" @submit.prevent="onKeyLogin">
+            <UFormField :label="$t('login.keyLabel')" :hint="$t('login.keyMemoryNote')">
+              <UInput
+                v-model="keyInput"
+                type="password"
+                :placeholder="$t('login.keyPlaceholder')"
+                autocomplete="off"
+                class="w-full"
+              />
+            </UFormField>
+            <UButton block type="submit" variant="soft" color="neutral" :loading="loggingIn">
+              {{ $t('login.submit') }}
+            </UButton>
+          </form>
+        </div>
       </div>
     </main>
 
@@ -332,7 +508,7 @@ watch(ready, (v) => {
           v-for="(s, i) in topSites"
           :key="s.id"
           :to="`/websites/${s.id}`"
-          class="family-action group flex flex-col gap-3 rounded-xl border border-default bg-default p-4 transition-colors hover:border-[var(--brand)]"
+          class="family-action group flex min-w-0 flex-col gap-3 rounded-xl border border-default bg-default p-4 transition-colors hover:border-[var(--brand)]"
           :class="i === 0 ? 'ring-1 ring-[var(--brand)]/30' : ''"
         >
           <div class="flex items-start justify-between gap-2">
@@ -370,7 +546,7 @@ watch(ready, (v) => {
           <Sparkline :values="s.sparkline" fluid :height="44" :label="$t('dashboard.trend14')" />
 
           <div class="grid grid-cols-2 gap-3 border-t border-default pt-2.5">
-            <div>
+            <div class="min-w-0">
               <div class="text-[11px] text-muted">
                 {{ $t('metric.visitors') }}
               </div>
@@ -379,7 +555,7 @@ watch(ready, (v) => {
                 <DeltaChip :change="chg(s, 'visitors')" />
               </div>
             </div>
-            <div>
+            <div class="min-w-0">
               <div class="text-[11px] text-muted">
                 {{ $t('metric.events') }}
               </div>

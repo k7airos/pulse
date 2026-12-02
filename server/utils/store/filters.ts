@@ -1,4 +1,4 @@
-import { escapeLike } from '../http'
+import { escapeLike, parseOptionalStringParam } from '../http'
 
 /** Public filter name → events column. */
 const COLS = {
@@ -8,6 +8,8 @@ const COLS = {
   utm_source: 'utm_source',
   utm_medium: 'utm_medium',
   utm_campaign: 'utm_campaign',
+  utm_term: 'utm_term',
+  utm_content: 'utm_content',
   country: 'country',
   browser: 'browser',
   os: 'os',
@@ -20,13 +22,13 @@ export type FilterKey = keyof typeof COLS
 export type Filters = Partial<Record<FilterKey, string>>
 export const FILTER_KEYS = Object.keys(COLS) as FilterKey[]
 
-/** Pull whitelisted filters out of a query/object; ignores anything else. */
+/** Pull whitelisted filters out of a query/object; rejects repeated scalar params with 400 and ignores unknown keys. */
 export function parseFilters(q: Record<string, unknown>): Filters {
   const out: Filters = {}
   for (const k of FILTER_KEYS) {
-    const v = q[k]
-    if (typeof v === 'string' && v.trim())
-      out[k] = v.trim().slice(0, 256)
+    const v = parseOptionalStringParam(q[k], k)
+    if (v)
+      out[k] = v.slice(0, 256)
   }
   return out
 }
@@ -46,6 +48,10 @@ export function filterSql(f: Filters) {
     if (k === 'path' && v.endsWith('*')) {
       sql += ` AND path LIKE ? ESCAPE '\\'`
       args.push(`${escapeLike(v.slice(0, -1))}%`)
+    }
+    else if (k === 'channel' && v === 'direct') {
+      sql += ` AND COALESCE(NULLIF(channel, ''), 'direct') = ?`
+      args.push(v)
     }
     else {
       sql += ` AND ${COLS[k]} = ?`

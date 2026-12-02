@@ -58,7 +58,7 @@ const countLabel = computed(() => current.value === 'event' ? t('site.count') : 
 </script>
 
 <template>
-  <section class="flex min-h-[15rem] flex-col rounded-lg border border-default bg-default">
+  <section class="flex min-h-[15rem] min-w-0 flex-col rounded-lg border border-default bg-default">
     <header class="flex items-center justify-between gap-2 border-b border-default px-2 py-1.5">
       <div class="flex flex-wrap gap-0.5" role="tablist">
         <button

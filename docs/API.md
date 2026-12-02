@@ -1,59 +1,93 @@
 # Pulse HTTP API
 
-Base path: `/v1`
-Auth: `x-api-key: pk_live_…` or `Authorization: Bearer pk_live_…`
-Machine-readable spec: `GET /v1/openapi.json` (`?lang=en` for English text) · human docs: `/docs`.
+Base path: `/v1`  
+Machine-readable OpenAPI 3.0.3 spec: `GET /v1/openapi.json?lang=en` (`?lang=zh` for Chinese) · Interactive reference: `/docs` · MCP endpoint: `/v1/mcp`
 
-Scopes: `collect` (ingest), `read` (query), `admin` (manage). A key can be bound to one website; a key without a website is a **global** key (only the bootstrap admin).
+## Authentication
 
-## Ingest
+Pulse supports two authentication modes that share a unified `AuthContext`:
+
+1. **API Keys (recommended for scripts, webhooks, and AI agents)**  
+   Send `x-api-key: pk_live_…` or `Authorization: Bearer pk_live_…`.  
+   - Scopes: `collect` (ingest), `read` (query), `admin` (manage).  
+   - Site-bound keys can only access their assigned `websiteId`; global keys have `websiteId: null`.  
+   - When an API key header is present, Pulse authenticates **exclusively** via that key (never falling back to browser cookies).
+2. **Browser Sessions (for cross-device dashboard access)**  
+   `POST /v1/auth/login` issues an `HttpOnly; SameSite=Lax` `pulse_session` cookie and a `csrfToken`. Mutating cookie-authenticated requests (`POST`, `PATCH`, `PUT`, `DELETE`) must include `x-csrf-token`.
+
+## Auth & Sessions
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| POST | `/v1/collect` | public id, or `collect` key | Pageview / event. Browsers need only the website's public id; its `Origin` must match the registered domain. |
-| POST | `/v1/collect/batch` | `collect` | Up to 100 items; may backfill `ts`, set `country`/`browser`/`os`/`device`/`language`. |
+| GET | `/v1/auth/status` | public | Check `needsSetup`, `requiresBootstrapKey`, and current auth state |
+| POST | `/v1/auth/setup` | bootstrap key | Create the initial single-owner admin account (when none exists) |
+| POST | `/v1/auth/login` | public | Sign in with username/email + password; sets `pulse_session` cookie |
+| POST | `/v1/auth/logout` | session | Revoke current browser session |
+| POST | `/v1/auth/logout-all` | session | Revoke all active sessions for the admin user |
+| GET | `/v1/auth/me` | session / key | Inspect active caller identity, scopes, and `csrfToken` |
+| POST | `/v1/auth/password` | session | Change admin password and revoke other sessions |
+| GET / DELETE | `/v1/auth/sessions` (`/:id`) | session | List or revoke active device sessions |
 
-## Query
+## Event Ingestion
 
-All query endpoints accept a range — `days=N`, or `startDay`/`endDay` (`YYYY-MM-DD`, website timezone), or `startAt`/`endAt` (ms) — and **filters**: `path` (`*` suffix = prefix), `referrer`, `channel`, `utm_source`, `utm_medium`, `utm_campaign`, `country`, `browser`, `os`, `device`, `language`, `event`.
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| POST | `/v1/collect` | public `ws_…` or `collect` key | Track a pageview or custom event. Anonymous browser hits are verified against the site's registered domain `Origin`. |
+| POST | `/v1/collect/batch` | `collect` | Ingest up to 100 events; supports historical `ts` backfill and explicit `country` / `browser` / `os` / `device` / `language`. |
+
+## Web & Product Analytics
+
+All site query endpoints accept a range (`days=N`, `range=7d|30d`, `startDay`+`endDay` in `YYYY-MM-DD`, or `startAt`+`endAt` in ms) and composable **filters**: `path` (`*` suffix = prefix), `referrer`, `channel`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `country`, `browser`, `os`, `device`, `language`, `event`.
 
 | Method | Path | Scope | Description |
 |--------|------|-------|-------------|
-| GET | `/v1/overview` | read | Every visible website: 1d/7d/30d windows with change, 14-day sparkline, visitors online |
+| GET | `/v1/overview` | read | All accessible websites: 1d/7d/30d windows, deltas, 14-day sparkline, active visitors |
 | GET | `/v1/websites` | read | List websites |
-| GET | `/v1/websites/:id` | read | Website detail |
-| GET | `/v1/websites/:id/report` | read | Totals, daily series, optional `compare=prev\|year`, top panels, goals |
-| GET | `/v1/websites/:id/stats` | read | Totals only |
+| GET | `/v1/websites/:id` | read | Website metadata |
+| GET | `/v1/websites/:id/report` | read | Full report: totals, daily series, `compare=prev\|year`, top breakdowns, goals |
+| GET | `/v1/websites/:id/stats` | read | Summary totals (`pageviews`, `events`, `visitors`, `sessions`) |
 | GET | `/v1/websites/:id/timeseries` | read | Zero-filled daily pageviews / events / visitors |
-| GET | `/v1/websites/:id/metrics` | read | `type=` any dimension (legacy: `path`, `event`, `referrer`) |
-| GET | `/v1/websites/:id/breakdown` | read | `by=` any dimension |
-| GET | `/v1/websites/:id/goals` | read | Goals with conversion rate |
-| GET | `/v1/websites/:id/funnels` | read | Funnels with visitors per step |
-| GET | `/v1/websites/:id/events` | read | Raw events |
-| GET | `/v1/websites/:id/interest` | read | Social-proof count for a path prefix or event |
+| GET | `/v1/websites/:id/breakdown` | read | Ranked breakdown `by=` any dimension (including `utm_term` / `utm_content`) |
+| GET | `/v1/websites/:id/metrics` | read | Dimension metrics (`type=`) |
+| GET | `/v1/websites/:id/retention` | read | Deduplicated DAU/WAU/MAU, stickiness, and `D0`–`D30` cohort retention matrix |
+| GET | `/v1/websites/:id/attribution` | read | `session` / `first_touch` / `last_non_direct` attribution + Zero-Link multiplier |
+| GET | `/v1/websites/:id/goals` | read | Goals with conversion rates |
+| GET | `/v1/websites/:id/funnels` (`/:funnelId`) | read | Multi-step funnel conversion with optional `?groupBy=channel\|utm_source\|device\|country\|experiment` |
+| GET | `/v1/websites/:id/events` | read | Recent raw events |
+| GET | `/v1/websites/:id/interest` | read | Social-proof counters for a path prefix or event |
 
-## Manage
+## Growth Cockpit, External Channels, Experiments & VOC
 
 | Method | Path | Scope | Description |
 |--------|------|-------|-------------|
-| POST | `/v1/websites` | global admin | Create website (+ keys) |
-| PATCH | `/v1/websites/:id` | admin | `name`, `domain`, `timezone`, `retentionDays` |
-| DELETE | `/v1/websites/:id` | global admin | Delete website and all its data |
-| POST | `/v1/websites/:id/goals` | admin | Create goal (`event` or `path`) |
-| DELETE | `/v1/websites/:id/goals/:goalId` | admin | Delete goal |
-| POST | `/v1/websites/:id/funnels` | admin | Create funnel (2–8 steps) |
-| DELETE | `/v1/websites/:id/funnels/:funnelId` | admin | Delete funnel |
-| POST / DELETE | `/v1/websites/:id/share` | admin | Create / rotate / stop the read-only share link |
-| POST | `/v1/websites/:id/prune` | admin | Delete raw events older than N days |
-| GET / POST | `/v1/websites/:id/keys` | admin | List key prefixes / create key (plain shown once) |
-| DELETE | `/v1/keys/:id` | admin | Revoke key |
+| GET | `/v1/cockpit` | global read | Global multi-surface Growth Cockpit (App Store, GitHub, Zero-Link, Relay, resonance series, experiments, VOC) |
+| GET | `/v1/websites/:id/cockpit` | read | Website-scoped Growth Cockpit |
+| GET | `/v1/channels` | read | List external channel connectors and summaries |
+| POST | `/v1/channels/connectors` | admin | Create or update an external connector (`appstore`, `github`, `x`, `relay`, `custom`) |
+| POST | `/v1/channels/ingest` | collect / admin | Idempotent upsert of daily channel metrics or operational node snapshots |
+| POST | `/v1/channels/import` | admin | Bulk import channel metrics (`json` or `csv`) |
+| POST | `/v1/channels/webhook/:provider` | HMAC / collect | Signed external webhook (`x-pulse-signature` HMAC-SHA256 or API key) |
+| GET | `/v1/channels/metrics` | read | Query daily external metrics and snapshots |
+| GET / POST | `/v1/experiments` | read / admin | List or create A/B & social experiments |
+| GET / PATCH / DELETE | `/v1/experiments/:expId` | read / admin | Inspect, update, or delete an experiment |
+| POST | `/v1/experiments/:expId/metrics` | collect / admin | Record daily variant exposures, clicks, and conversions |
+| GET | `/v1/experiments/:expId/results` | read | Variant conversion rates, relative lift, and two-proportion Z-test significance (`pValue`, `significant95`) |
+| GET / POST | `/v1/voc` | read / collect | Query VOC feedback with rollups, or ingest single/batch feedback items |
+| PATCH / DELETE | `/v1/voc/:vocId` | admin | Triage status/sentiment/tags or delete a feedback item |
 
-## Public
+## Administration, Public & MCP
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/v1/health` | Status, version, server timezone |
-| GET | `/v1/share/:token/report` (`/breakdown`, `/funnels`) | Read-only report for a share link |
-| GET | `/script.js` | Browser tracker |
+| Method | Path | Scope | Description |
+|--------|------|-------|-------------|
+| POST | `/v1/websites` | global admin | Create website (optionally minting initial keys) |
+| PATCH / DELETE | `/v1/websites/:id` | admin / global admin | Update site settings or delete site and all its data |
+| POST / DELETE | `/v1/websites/:id/goals` (`/:goalId`) | admin | Create or delete conversion goals |
+| POST / PATCH / DELETE | `/v1/websites/:id/funnels` (`/:funnelId`) | admin | Create, update, or delete multi-step funnels |
+| POST / DELETE | `/v1/websites/:id/share` | admin | Create/rotate or disable read-only public share link |
+| POST | `/v1/websites/:id/prune` | admin | Prune raw events older than `days` (keeps daily aggregates & cohorts) |
+| GET / POST / DELETE | `/v1/websites/:id/keys`, `/v1/keys/:id` | admin | List, create, or revoke scoped API keys |
+| POST / GET / DELETE | `/v1/mcp` | read+ | Streamable HTTP Model Context Protocol endpoint (per-tool scope checks) |
+| GET | `/v1/share/:shareId/{report,breakdown,funnels}` | public | Public read-only share endpoints |
+| GET | `/v1/health`, `/script.js` | public | Health check & browser tracker script |
 
-See [AGENT.md](./AGENT.md) for curl examples.
+See [AGENT.md](./AGENT.md) for MCP configuration and `curl` recipes.

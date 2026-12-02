@@ -22,6 +22,15 @@ const EXACT: Record<string, string> = {
   'Origin not allowed for this website': 'originNotAllowed',
   'Unknown websiteId (public id)': 'unknownWebsite',
   'Invalid collect key': 'invalidKey',
+  'Authentication required': 'authRequired',
+  'Bootstrap admin key required': 'bootstrapKeyRequired',
+  'Admin account already initialized': 'alreadyInitialized',
+  'Invalid username or password': 'invalidCredentials',
+  'Current password is incorrect': 'wrongPassword',
+  'Invalid CSRF token': 'invalidCsrf',
+  'Cross-origin request rejected': 'crossOriginRejected',
+  'Session not found': 'sessionNotFound',
+  'Admin account not found': 'adminNotFound',
 }
 
 export function useApiError() {

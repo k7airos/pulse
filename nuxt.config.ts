@@ -23,7 +23,6 @@ export default defineNuxtConfig({
       { code: 'en', language: 'en-US', name: 'English', file: 'en.json' },
     ],
     defaultLocale: 'zh-CN',
-    lazy: true,
     // relative to restructureDir (default: i18n/) → i18n/locales/
     langDir: 'locales',
     strategy: 'no_prefix',
@@ -32,9 +31,6 @@ export default defineNuxtConfig({
       cookieKey: 'pulse_i18n',
       redirectOn: 'root',
       fallbackLocale: 'zh-CN',
-    },
-    bundle: {
-      optimizeTranslationDirective: false,
     },
   },
   runtimeConfig: {
@@ -85,8 +81,6 @@ export default defineNuxtConfig({
     },
   },
   routeRules: {
-    '/v1/collect': { cors: true },
-    '/v1/collect/**': { cors: true },
     '/script.js': { cors: true, headers: { 'cache-control': 'public, max-age=300' } },
   },
 })

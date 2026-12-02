@@ -1,6 +1,10 @@
 <script setup lang="ts">
 defineProps<{ showLogout?: boolean, minimal?: boolean }>()
-defineEmits<{ logout: [] }>()
+const emit = defineEmits<{ logout: [] }>()
+
+const route = useRoute()
+const { isLoggedIn, user } = usePulseAdmin()
+const accountOpen = ref(false)
 </script>
 
 <template>
@@ -25,26 +29,49 @@ defineEmits<{ logout: [] }>()
     <div class="flex shrink-0 items-center gap-0.5">
       <slot name="actions" />
       <UButton
+        v-if="!minimal && isLoggedIn"
+        to="/cockpit"
+        variant="ghost"
+        color="neutral"
+        icon="i-lucide-gauge"
+        :aria-label="$t('nav.cockpit')"
+        :class="route.path === '/cockpit' ? 'bg-[var(--brand-wash)] text-[var(--brand)]' : ''"
+      >
+        <span class="hidden sm:inline">{{ $t('nav.cockpit') }}</span>
+      </UButton>
+      <UButton
+        v-if="!minimal"
         to="/docs"
         variant="ghost"
         color="neutral"
         icon="i-lucide-book-open"
         :aria-label="$t('nav.docs')"
         class="hidden sm:inline-flex"
-        v-if="!minimal"
       >
         <span class="hidden md:inline">{{ $t('nav.docs') }}</span>
       </UButton>
       <LocaleSwitcher />
       <UColorModeButton variant="ghost" color="neutral" />
       <UButton
+        v-if="showLogout && isLoggedIn"
+        variant="ghost"
+        color="neutral"
+        icon="i-lucide-shield-check"
+        :aria-label="$t('account.title')"
+        @click="accountOpen = true"
+      >
+        <span class="hidden max-w-28 truncate text-xs md:inline">{{ user?.username || $t('account.keySession') }}</span>
+      </UButton>
+      <UButton
         v-if="showLogout"
         variant="ghost"
         color="neutral"
         icon="i-lucide-log-out"
         :aria-label="$t('nav.logout')"
-        @click="$emit('logout')"
+        @click="emit('logout')"
       />
     </div>
   </header>
+
+  <AccountModal v-if="showLogout && isLoggedIn" v-model:open="accountOpen" @logged-out="emit('logout')" />
 </template>

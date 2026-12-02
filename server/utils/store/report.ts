@@ -1,17 +1,20 @@
-import { intParam } from '../http'
+import { intParam, parseOptionalStringParam } from '../http'
 import { compareRange, resolveRange } from '../siteRequest'
 import type { CompareMode, SiteRow } from '../siteRequest'
+import { addDays, diffDays } from '../tz'
 import { getBreakdown, getTimeseries, getTotals } from './events'
 import { FILTER_KEYS, parseFilters } from './filters'
 import type { FilterKey } from './filters'
-import { runFunnel, listFunnels } from './funnels'
+import { FUNNEL_GROUP_BY, runFunnel, listFunnels } from './funnels'
+import type { FunnelGroupBy } from './funnels'
 import { goalStats, listGoals } from './goals'
 import { pctChange } from './overview'
 
 type Query = Record<string, unknown>
 
 function compareMode(q: Query): CompareMode | null {
-  return q.compare === 'prev' || q.compare === 'year' ? q.compare : null
+  const raw = parseOptionalStringParam(q.compare, 'compare')
+  return raw === 'prev' || raw === 'year' ? raw : null
 }
 
 /** Everything the report page needs in one call; every part honours the same filters. */
@@ -61,7 +64,7 @@ export function buildReport(site: SiteRow, q: Query) {
 }
 
 export function buildBreakdown(site: SiteRow, q: Query) {
-  const by = String(q.by || '') as FilterKey
+  const by = (parseOptionalStringParam(q.by, 'by') || '') as FilterKey
   if (!FILTER_KEYS.includes(by))
     throw createError({ statusCode: 400, statusMessage: `by must be one of ${FILTER_KEYS.join('|')}` })
   const { startDay, endDay } = resolveRange(site, q)
@@ -69,12 +72,39 @@ export function buildBreakdown(site: SiteRow, q: Query) {
   return { by, startDay, endDay, rows }
 }
 
-export function buildFunnels(site: SiteRow, q: Query) {
-  const { startDay, endDay } = resolveRange(site, q)
+const MAX_SHARE_FUNNEL_DAYS = 90
+const MAX_SHARE_FUNNELS = 10
+const MAX_SHARE_FUNNEL_ROWS = 50_000
+
+export function parseFunnelGroupBy(raw: unknown): FunnelGroupBy | undefined {
+  const s = parseOptionalStringParam(raw, 'groupBy')
+  if (!s)
+    return undefined
+  if (!FUNNEL_GROUP_BY.includes(s as FunnelGroupBy))
+    throw createError({ statusCode: 400, statusMessage: `groupBy must be one of ${FUNNEL_GROUP_BY.join('|')}` })
+  return s as FunnelGroupBy
+}
+
+export function buildFunnels(site: SiteRow, q: Query, opts?: { isPublicShare?: boolean }) {
+  let { startDay, endDay } = resolveRange(site, q)
+  const groupBy = parseFunnelGroupBy(q.groupBy)
   const filters = parseFilters(q)
+  let funnels = listFunnels(site.id)
+  let maxRows: number | undefined
+
+  if (opts?.isPublicShare) {
+    if (diffDays(startDay, endDay) > MAX_SHARE_FUNNEL_DAYS - 1)
+      startDay = addDays(endDay, -(MAX_SHARE_FUNNEL_DAYS - 1))
+    funnels = funnels.slice(0, MAX_SHARE_FUNNELS)
+    maxRows = MAX_SHARE_FUNNEL_ROWS
+  }
+
   return {
     startDay,
     endDay,
-    funnels: listFunnels(site.id).map(f => ({ ...f, result: runFunnel(site.id, f, startDay, endDay, filters) })),
+    funnels: funnels.map(f => ({
+      ...f,
+      result: runFunnel(site.id, f, startDay, endDay, filters, { groupBy, maxRows }),
+    })),
   }
 }

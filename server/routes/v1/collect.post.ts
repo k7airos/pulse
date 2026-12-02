@@ -8,7 +8,7 @@ import { collectBodySchema } from '../../utils/collectParse'
 import { countryOf, isBot, normLanguage, parseUA } from '../../utils/enrich'
 import { clientIp, parseWith, readJsonBody } from '../../utils/http'
 import { assertOriginAllowed } from '../../utils/originGuard'
-import { rateLimit } from '../../utils/rateLimit'
+import { rateLimit, rateLimitPeek } from '../../utils/rateLimit'
 import { ingestEvent } from '../../utils/store/events'
 
 /**
@@ -24,23 +24,36 @@ export default defineEventHandler(async (event) => {
   // JSON or text/plain JSON (the browser tracker uses text/plain to skip preflight); 16 KB cap.
   const body = parseWith(collectBodySchema, await readJsonBody(event, 16 * 1024))
 
+  // If an API key is present it must be valid, scoped to collect and bound to this site.
+  const plain = extractApiKey(event)
+  let trusted = false
+  let boundWebsiteId: string | null = null
+  if (plain !== null) {
+    const failKey = `authfail:${ip}`
+    if (!rateLimitPeek(failKey)) {
+      throw createError({ statusCode: 429, statusMessage: 'Too many failed attempts' })
+    }
+    const auth = await verifyApiKey(plain)
+    if (!auth) {
+      rateLimit(failKey, 30, 60_000)
+      throw createError({ statusCode: 401, statusMessage: 'Invalid or revoked API key' })
+    }
+    if (!hasScope(auth, 'collect')) {
+      throw createError({ statusCode: 403, statusMessage: 'Missing scope: collect' })
+    }
+    trusted = true
+    boundWebsiteId = auth.websiteId
+  }
+
   const site = await resolveWebsiteByPublicId(body.websiteId)
   if (!site) {
     throw createError({ statusCode: 404, statusMessage: 'Unknown websiteId (public id)' })
   }
 
-  // If an API key is present it must be valid, scoped to collect and bound to this site.
-  const plain = extractApiKey(event)
-  let trusted = false
-  if (plain) {
-    const auth = await verifyApiKey(plain)
-    if (!auth || !hasScope(auth, 'collect')) {
-      throw createError({ statusCode: 403, statusMessage: 'Invalid collect key' })
-    }
-    if (auth.websiteId && auth.websiteId !== site.id) {
+  if (trusted) {
+    if (boundWebsiteId && boundWebsiteId !== site.id) {
       throw createError({ statusCode: 403, statusMessage: 'Key not allowed for website' })
     }
-    trusted = true
   }
   else {
     assertOriginAllowed(event, site.domain)

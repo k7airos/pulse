@@ -2,7 +2,7 @@
 
 export type Dim =
   | 'path' | 'event' | 'referrer' | 'channel'
-  | 'utm_source' | 'utm_medium' | 'utm_campaign'
+  | 'utm_source' | 'utm_medium' | 'utm_campaign' | 'utm_term' | 'utm_content'
   | 'browser' | 'os' | 'device' | 'country' | 'language'
 
 export function useDim() {

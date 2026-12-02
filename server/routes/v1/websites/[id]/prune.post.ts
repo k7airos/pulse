@@ -9,7 +9,19 @@ const bodySchema = z.object({ days: z.number().int().min(1).max(3650).optional()
 /** Delete raw events older than `days` (default: the site's retention) right now. */
 export default defineEventHandler(async (event) => {
   const site = await loadSite(event, 'admin')
-  const raw = event.node.req.headers['content-length'] === '0' ? {} : await readJsonBody(event, 1024).catch(() => ({}))
+  let raw: unknown = {}
+  if (event.node.req.headers['content-length'] !== '0') {
+    try {
+      raw = await readJsonBody(event, 1024)
+    }
+    catch (err) {
+      const e = err as { statusCode?: number, statusMessage?: string }
+      if (e?.statusMessage === 'Empty body')
+        raw = {}
+      else
+        throw err
+    }
+  }
   const body = parseWith(bodySchema, raw)
   const days = body.days ?? effectiveRetentionDays(site)
   if (!days)

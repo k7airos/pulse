@@ -1,12 +1,10 @@
-import { ensureBootstrapAdmin } from '../../utils/auth/apiKey'
 import { useDb } from '../../utils/db'
 import { SERVER_TZ } from '../../utils/tz'
 import { PULSE_VERSION } from '../../utils/version'
 
 export default defineEventHandler(async () => {
   useDb()
-  await ensureBootstrapAdmin()
-  // Public endpoint: no filesystem paths or other internals.
+  // Public endpoint: no filesystem paths or other internals; never auto-creates bootstrap keys.
   return {
     ok: true,
     service: 'pulse',

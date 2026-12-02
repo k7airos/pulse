@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { GoalRow } from '~/components/GoalsPanel.vue'
 import type { SiteSettings } from '~/components/SiteSettingsModal.vue'
 
 const { t, locale } = useI18n()
@@ -6,13 +7,27 @@ const route = useRoute()
 const id = computed(() => String(route.params.id))
 const toast = useToast()
 const origin = useRequestURL().origin
-const { api, error, isLoggedIn, logout, ready, apiKey } = usePulseAdmin()
+const { api, error, isLoggedIn, scopes, logout, ready, initAuth } = usePulseAdmin()
+
+const canCollect = computed(() => scopes.value.includes('collect') || scopes.value.includes('admin'))
+const canAdmin = computed(() => scopes.value.includes('admin'))
+
+await useAsyncData('pulse-auth-init', async () => {
+  await initAuth()
+  return true
+})
+
+type SiteTab = 'overview' | 'retention' | 'attribution' | 'experiments' | 'voc' | 'cockpit'
+const siteTab = ref<SiteTab>('overview')
 
 const website = ref<(SiteSettings & { publicId: string }) | null>(null)
 const active = ref(0)
 const serverTz = ref('UTC')
 const settingsOpen = ref(false)
+const ingestOpen = ref(false)
+const siteGoals = ref<GoalRow[]>([])
 const reportRef = ref<{ reload: () => Promise<void> } | null>(null)
+const cockpitRef = ref<{ reload: () => Promise<void> } | null>(null)
 
 const keys = ref<Array<{
   id: string
@@ -30,7 +45,7 @@ const embed = computed(() => `<script defer src="${origin}/script.js"
   data-auto-track="true"><\/script>`)
 
 async function loadSite() {
-  if (!apiKey.value)
+  if (!isLoggedIn.value)
     return
   try {
     const [w, o] = await Promise.all([
@@ -108,8 +123,8 @@ function fmtTime(ts: number | null) {
   return new Date(ts).toLocaleString(locale.value, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
-function onLogout() {
-  logout()
+async function onLogout() {
+  await logout()
   void navigateTo('/')
 }
 
@@ -118,16 +133,27 @@ async function onSettingsSaved() {
   await reportRef.value?.reload()
 }
 
+async function onIngested() {
+  await cockpitRef.value?.reload()
+}
+
+function onReportLoaded(r: { goals?: GoalRow[] }) {
+  if (Array.isArray(r.goals))
+    siteGoals.value = r.goals
+}
+
 onMounted(async () => {
+  if (!ready.value)
+    await initAuth()
   try {
     serverTz.value = (await $fetch<{ timezone: string }>('/v1/health')).timezone || 'UTC'
   }
   catch { /* keep default */ }
-  if (apiKey.value)
+  if (isLoggedIn.value)
     void loadSite()
 })
 watch(ready, (v) => {
-  if (v && apiKey.value && !website.value)
+  if (v && isLoggedIn.value && !website.value)
     void loadSite()
 })
 
@@ -166,10 +192,10 @@ useSeoMeta({
       <template v-if="website">
         <!-- 标题行 -->
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div class="min-w-0">
-            <h1 class="flex items-center gap-2 truncate text-base font-semibold leading-5 text-highlighted">
-              {{ website.name }}
-              <span class="num inline-flex items-center gap-1 text-xs font-normal text-muted" :title="$t('dashboard.online')">
+          <div class="min-w-0 max-w-full">
+            <h1 class="flex min-w-0 items-center gap-2 text-base font-semibold leading-5 text-highlighted">
+              <span class="min-w-0 truncate">{{ website.name }}</span>
+              <span class="num inline-flex shrink-0 items-center gap-1 text-xs font-normal text-muted" :title="$t('dashboard.online')">
                 <span class="size-1.5 rounded-full" :class="active ? 'bg-[var(--pulse-up)]' : 'bg-[var(--family-border)]'" aria-hidden="true" />
                 {{ active }}
               </span>
@@ -184,21 +210,53 @@ useSeoMeta({
               <UIcon name="i-lucide-copy" class="size-3 shrink-0" />
             </button>
           </div>
-          <div class="ml-auto flex items-center gap-1.5">
+          <div class="ml-auto flex flex-wrap items-center gap-1.5">
+            <UButton
+              v-if="canCollect"
+              size="sm"
+              variant="outline"
+              color="neutral"
+              icon="i-lucide-upload"
+              @click="ingestOpen = true"
+            >
+              {{ $t('ingest.trigger') }}
+            </UButton>
             <UButton v-if="website.shareId" variant="ghost" color="neutral" icon="i-lucide-link" :to="`/share/${website.shareId}`" target="_blank">
               <span class="hidden sm:inline">{{ $t('settings.shared') }}</span>
             </UButton>
-            <UButton variant="outline" color="neutral" icon="i-lucide-settings" @click="settingsOpen = true">
+            <UButton v-if="canAdmin" variant="outline" color="neutral" icon="i-lucide-settings" @click="settingsOpen = true">
               {{ $t('settings.open') }}
             </UButton>
           </div>
         </div>
 
-        <SiteReport ref="reportRef" mode="admin" :site-id="id" />
+        <!-- 站点功能导航标签 -->
+        <nav class="flex items-center gap-1 overflow-x-auto border-b border-default">
+          <button
+            v-for="tab in ([
+              { key: 'overview', label: $t('site.tabs.overview') },
+              { key: 'retention', label: $t('site.tabs.retention') },
+              { key: 'attribution', label: $t('site.tabs.attribution') },
+              { key: 'experiments', label: $t('site.tabs.experiments') },
+              { key: 'voc', label: $t('site.tabs.voc') },
+              { key: 'cockpit', label: $t('site.tabs.cockpit') },
+            ] as const)"
+            :key="tab.key"
+            type="button"
+            class="shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors"
+            :class="siteTab === tab.key ? 'border-[var(--brand)] text-[var(--brand)] font-semibold' : 'border-transparent text-muted hover:text-highlighted'"
+            @click="siteTab = tab.key"
+          >
+            {{ tab.label }}
+          </button>
+        </nav>
 
-        <!-- 接入与密钥 -->
+        <template v-if="siteTab === 'overview'">
+          <SiteReport ref="reportRef" mode="admin" :site-id="id" @loaded="onReportLoaded" />
+
+          <!-- 接入与密钥 -->
         <div class="grid items-start gap-3 lg:grid-cols-5">
-          <section class="rounded-lg border border-default bg-default lg:col-span-2">
+          <section class="min-w-0 rounded-lg border border-default bg-default lg:col-span-2">
             <header class="flex items-center justify-between border-b border-default px-3 py-1.5">
               <h2 class="text-xs font-semibold text-highlighted">
                 {{ $t('site.embed') }}
@@ -210,12 +268,12 @@ useSeoMeta({
             <pre class="font-mono-tight overflow-x-auto p-3 text-[11px] leading-relaxed text-muted">{{ embed }}</pre>
           </section>
 
-          <section v-if="!keysDenied" class="rounded-lg border border-default bg-default lg:col-span-3">
+          <section v-if="!keysDenied" class="min-w-0 rounded-lg border border-default bg-default lg:col-span-3">
             <header class="flex flex-wrap items-center justify-between gap-2 border-b border-default px-3 py-1.5">
               <h2 class="text-xs font-semibold text-highlighted">
                 {{ $t('site.apiKeys') }}
               </h2>
-              <div class="flex gap-1">
+              <div class="flex flex-wrap gap-1">
                 <UButton size="xs" variant="soft" color="neutral" @click="createKey(['collect'])">
                   {{ $t('site.addCollect') }}
                 </UButton>
@@ -292,6 +350,20 @@ useSeoMeta({
             </div>
           </section>
         </div>
+        </template>
+
+        <RetentionHeatmap v-else-if="siteTab === 'retention'" :site-id="id" />
+        <AttributionPanel v-else-if="siteTab === 'attribution'" :site-id="id" :goals="siteGoals" />
+        <ExperimentsPanel v-else-if="siteTab === 'experiments'" :website-id="id" :goals="siteGoals" />
+        <VocPanel v-else-if="siteTab === 'voc'" :website-id="id" />
+        <GrowthCockpit v-else ref="cockpitRef" :website-id="id" :goals="siteGoals" />
+
+        <ChannelIngestModal
+          v-if="canCollect"
+          v-model:open="ingestOpen"
+          :website-id="id"
+          @ingested="onIngested"
+        />
 
         <SiteSettingsModal
           v-model:open="settingsOpen"

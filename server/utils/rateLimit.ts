@@ -5,7 +5,7 @@ const MAX_BUCKETS = 50_000
 let lastSweep = 0
 
 function sweep(now: number) {
-  // Drop expired buckets; hard-cap size so spoofed keys cannot exhaust memory.
+  // Drop expired buckets; hard-cap size by evicting oldest 10% so spoofed keys cannot wipe active lockouts.
   if (now - lastSweep < 30_000 && buckets.size < MAX_BUCKETS)
     return
   lastSweep = now
@@ -13,8 +13,14 @@ function sweep(now: number) {
     if (now - b.updated > b.windowMs)
       buckets.delete(k)
   }
-  if (buckets.size >= MAX_BUCKETS)
-    buckets.clear()
+  if (buckets.size >= MAX_BUCKETS) {
+    const target = Math.floor(MAX_BUCKETS * 0.9)
+    for (const k of buckets.keys()) {
+      if (buckets.size <= target)
+        break
+      buckets.delete(k)
+    }
+  }
 }
 
 export function rateLimit(key: string, limit = 120, windowMs = 60_000): boolean {
@@ -22,6 +28,8 @@ export function rateLimit(key: string, limit = 120, windowMs = 60_000): boolean 
   sweep(now)
   let b = buckets.get(key)
   if (!b || now - b.updated > windowMs) {
+    if (b)
+      buckets.delete(key)
     b = { tokens: limit, updated: now, windowMs }
     buckets.set(key, b)
   }
@@ -37,4 +45,10 @@ export function rateLimitPeek(key: string): boolean {
   if (!b || Date.now() - b.updated > b.windowMs)
     return true
   return b.tokens > 0
+}
+
+/** Reset rate-limit state for isolated unit/integration tests. */
+export function resetRateLimitsForTest() {
+  buckets.clear()
+  lastSweep = 0
 }

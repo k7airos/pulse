@@ -5,6 +5,31 @@
 
 export const SERVER_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
+export const DAY_RE = /^(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+
+/** Strict YYYY-MM-DD calendar validation (rejects rollover dates like 2026-02-30). */
+export function isValidDay(v: unknown): v is string {
+  if (typeof v !== 'string' || !DAY_RE.test(v))
+    return false
+  const [y, m, d] = v.split('-').map(Number) as [number, number, number]
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d
+}
+
+/** Parse an optional query day param; throws 400 on arrays, non-strings, or invalid calendar dates. */
+export function parseOptionalDay(raw: unknown, field = 'day'): string | undefined {
+  if (raw === undefined || raw === null)
+    return undefined
+  if (typeof raw !== 'string')
+    throw createError({ statusCode: 400, statusMessage: `${field} must be a single YYYY-MM-DD string` })
+  const trimmed = raw.trim()
+  if (!trimmed)
+    return undefined
+  if (!isValidDay(trimmed))
+    throw createError({ statusCode: 400, statusMessage: `Invalid ${field} (expected valid YYYY-MM-DD)` })
+  return trimmed
+}
+
 const fmtCache = new Map<string, Intl.DateTimeFormat>()
 
 function fmt(tz: string) {

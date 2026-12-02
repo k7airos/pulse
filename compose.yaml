@@ -1,5 +1,6 @@
 # Quick start:  docker compose up -d
-# The admin key is generated on first start:
+# Option A (recommended): set PULSE_ADMIN_USERNAME and PULSE_ADMIN_PASSWORD (>= 12 chars)
+# Option B: read the generated bootstrap key and create your admin account in the browser:
 #   docker compose exec pulse cat /data/BOOTSTRAP_ADMIN_KEY.txt
 services:
   pulse:
@@ -12,7 +13,10 @@ services:
     environment:
       # Set to 1 when the proxy sets X-Forwarded-For / X-Real-IP, so rate limiting sees real client IPs.
       PULSE_TRUST_PROXY: "${PULSE_TRUST_PROXY:-0}"
-      # Optional fixed admin key for the first start (>= 24 chars). Otherwise one is generated.
+      # Optional initial admin account for cross-device browser sign-in (password >= 12 chars).
+      PULSE_ADMIN_USERNAME: "${PULSE_ADMIN_USERNAME:-}"
+      PULSE_ADMIN_PASSWORD: "${PULSE_ADMIN_PASSWORD:-}"
+      # Optional fixed admin API key for the first start (>= 24 chars). Otherwise one is generated.
       PULSE_BOOTSTRAP_ADMIN_KEY: "${PULSE_BOOTSTRAP_ADMIN_KEY:-}"
       # Delete raw events older than N days (0 = keep forever; per-site setting overrides).
       PULSE_RETENTION_DAYS: "${PULSE_RETENTION_DAYS:-0}"

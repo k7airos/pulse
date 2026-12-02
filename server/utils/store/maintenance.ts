@@ -36,6 +36,7 @@ export function rebuildAggregates(siteId: string, oldTz: string, newTz: string) 
 
   const tx = sqlite.transaction(() => {
     sqlite.prepare('UPDATE events SET day = pulse_day(ts, ?) WHERE website_id = ?').run(newTz, siteId)
+    sqlite.prepare('UPDATE visitor_cohorts SET first_day = pulse_day(first_seen_at, ?) WHERE website_id = ?').run(newTz, siteId)
     sqlite.prepare('DELETE FROM daily_stats WHERE website_id = ? AND day >= ?').run(siteId, keepBelowDay)
     sqlite.prepare('DELETE FROM daily_visitors WHERE website_id = ? AND day >= ?').run(siteId, keepBelowDay)
 
@@ -136,8 +137,11 @@ export function pruneAll() {
 export function deleteSite(siteId: string) {
   const sqlite = useSqlite()
   const tx = sqlite.transaction(() => {
-    for (const t of ['events', 'daily_stats', 'daily_visitors', 'goals', 'funnels', 'api_keys'])
+    for (const t of ['events', 'daily_stats', 'daily_visitors', 'visitor_cohorts', 'goals', 'funnels', 'api_keys'])
       sqlite.prepare(`DELETE FROM ${t} WHERE website_id = ?`).run(siteId)
+    sqlite.prepare('DELETE FROM experiment_metrics WHERE experiment_id IN (SELECT id FROM experiments WHERE scope_id = ?)').run(siteId)
+    for (const t of ['channel_connectors', 'external_metrics_daily', 'external_snapshots', 'experiments', 'voc_feedback'])
+      sqlite.prepare(`DELETE FROM ${t} WHERE scope_id = ?`).run(siteId)
     sqlite.prepare('DELETE FROM websites WHERE id = ?').run(siteId)
   })
   tx()

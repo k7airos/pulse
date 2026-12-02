@@ -90,7 +90,7 @@ function buildOps(document: Record<string, any> | null): Op[] {
   return ops
 }
 
-const operations = computed(() => buildOps(doc.value))
+const operations = computed(() => buildOps(doc.value ?? null))
 
 const tags = computed(() => {
   const order = ((doc.value?.tags || []) as Array<{ name: string }>).map(t => t.name)
@@ -209,7 +209,7 @@ const hostHint = computed(() => {
 
       <UCard class="mb-4" variant="subtle">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div class="space-y-2">
+          <div class="min-w-0 space-y-2">
             <h2 class="text-sm font-semibold text-highlighted">
               {{ $t('docs.authTitle') }}
             </h2>
@@ -229,7 +229,7 @@ const hostHint = computed(() => {
           </div>
           <div class="shrink-0 space-y-1 text-left sm:text-right text-xs text-muted">
             <div>{{ $t('docs.baseUrl') }}</div>
-            <code class="font-mono-tight text-highlighted">{{ hostHint }}</code>
+            <code class="font-mono-tight break-all text-highlighted">{{ hostHint }}</code>
           </div>
         </div>
       </UCard>

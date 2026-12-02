@@ -2,9 +2,9 @@ import type { H3Event } from 'h3'
 import { assertWebsiteAccess, requireAuth, resolveWebsiteById } from './auth/apiKey'
 import type { Scope } from './auth/apiKey'
 import { useSqlite } from './db'
-import { clientIp, rangeParams } from './http'
+import { clientIp, parseOptionalStringParam, rangeParams } from './http'
 import { rateLimit } from './rateLimit'
-import { addDays, diffDays, siteTz, tzDayKey } from './tz'
+import { addDays, diffDays, parseOptionalDay, siteTz, tzDayKey } from './tz'
 
 export type SiteRow = NonNullable<Awaited<ReturnType<typeof resolveWebsiteById>>>
 
@@ -37,37 +37,46 @@ export function loadSharedSite(event: H3Event): SiteRow {
   return site
 }
 
-const DAY_RE = /^(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
-
-function validDay(v: unknown): v is string {
-  return typeof v === 'string' && DAY_RE.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`))
-}
-
 /**
  * Inclusive day range in the site's timezone.
- * `startDay`/`endDay` (YYYY-MM-DD) win, then `days` (last N days); otherwise `startAt`/`endAt` (ms).
+ * `startDay`/`endDay` (YYYY-MM-DD) win, then `days` (last N days) or `range=7d|14d|30d|90d`; otherwise `startAt`/`endAt` (ms).
  */
 export function resolveRange(site: { timezone?: string | null }, q: Record<string, unknown>, defaultDays = 7) {
   const tz = siteTz(site)
   let startDay: string
   let endDay: string
+  if (Array.isArray(q.days))
+    throw createError({ statusCode: 400, statusMessage: 'days query parameter must be a single value' })
   const n = Number(q.days)
-  if (validDay(q.startDay) && validDay(q.endDay)) {
-    startDay = q.startDay
-    endDay = q.endDay
+  const rangeStr = parseOptionalStringParam(q.range, 'range')
+  const rangeMatch = rangeStr ? rangeStr.match(/^(\d+)d$/i) : null
+  const rangeDays = rangeMatch ? Number(rangeMatch[1]) : Number.NaN
+  const explicitDays = Number.isInteger(n) && n >= 1 && n <= 366
+    ? n
+    : (Number.isInteger(rangeDays) && rangeDays >= 1 && rangeDays <= 366 ? rangeDays : null)
+
+  const parsedStart = parseOptionalDay(q.startDay, 'startDay')
+  const parsedEnd = parseOptionalDay(q.endDay, 'endDay')
+
+  if (parsedStart || parsedEnd) {
+    const today = tzDayKey(Date.now(), tz)
+    endDay = parsedEnd ?? today
+    startDay = parsedStart ?? addDays(endDay, -((explicitDays ?? defaultDays) - 1))
+    if (startDay > endDay)
+      throw createError({ statusCode: 400, statusMessage: 'startDay must be <= endDay' })
+    if (diffDays(startDay, endDay) > 365)
+      throw createError({ statusCode: 400, statusMessage: 'Date range must not exceed 366 days' })
   }
-  else if (Number.isInteger(n) && n >= 1 && n <= 366) {
+  else if (explicitDays !== null) {
     // "last N calendar days including today" in the site's timezone
     endDay = tzDayKey(Date.now(), tz)
-    startDay = addDays(endDay, -(n - 1))
+    startDay = addDays(endDay, -(explicitDays - 1))
   }
   else {
     const r = rangeParams(q, defaultDays)
     startDay = tzDayKey(r.startAt, tz)
     endDay = tzDayKey(r.endAt, tz)
   }
-  if (endDay < startDay)
-    [startDay, endDay] = [endDay, startDay]
   if (diffDays(startDay, endDay) > 365)
     startDay = addDays(endDay, -365)
   return { startDay, endDay, tz }

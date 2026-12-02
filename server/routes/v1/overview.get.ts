@@ -1,4 +1,5 @@
 import { requireAuth } from '../../utils/auth/apiKey'
+import { parseOptionalScopeId } from '../../utils/auth/scope'
 import { useSqlite } from '../../utils/db'
 import { getOverviewForSites } from '../../utils/store/overview'
 
@@ -11,10 +12,10 @@ export default defineEventHandler(async (event) => {
   const sqlite = useSqlite()
 
   // Optional ?websiteId= narrows to one site (still limited to what the key may see).
-  const only = getQuery(event).websiteId
-  const scope = auth.websiteId || (typeof only === 'string' && only ? only : null)
-  if (auth.websiteId && typeof only === 'string' && only && only !== auth.websiteId)
+  const only = parseOptionalScopeId(getQuery(event).websiteId)
+  if (auth.websiteId && only && only !== auth.websiteId)
     throw createError({ statusCode: 403, statusMessage: 'API key not allowed for this website' })
+  const scope = auth.websiteId || only
 
   const cols = 'id, name, domain, public_id AS publicId, created_at AS createdAt, timezone'
   const sites = (scope

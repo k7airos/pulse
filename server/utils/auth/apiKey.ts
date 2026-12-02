@@ -1,12 +1,15 @@
 import { createHash } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { H3Event } from 'h3'
 import { and, eq, isNull } from 'drizzle-orm'
-import { apiKeys, websites } from '../../database/schema'
+import { adminUsers, apiKeys, systemMeta, websites } from '../../database/schema'
 import { useDb, getDataDir } from '../db'
 import { clientIp } from '../http'
 import { keyPrefixOf, newApiKeyPlain, newId } from '../ids'
 import { rateLimit, rateLimitPeek } from '../rateLimit'
+import { hashPassword } from './password'
+import { verifyCsrf, verifySessionCookie } from './session'
 
 export type Scope = 'collect' | 'read' | 'admin'
 
@@ -15,6 +18,9 @@ export interface AuthContext {
   websiteId: string | null
   scopes: Scope[]
   name: string
+  authType: 'apikey' | 'session' | 'local_admin'
+  userId?: string
+  csrfToken?: string
 }
 
 export function hashApiKey(plain: string) {
@@ -37,26 +43,24 @@ export function extractApiKey(event: { headers?: Headers } | { node?: { req?: { 
   try {
     // @ts-expect-error h3 event
     const x = getRequestHeader(event, 'x-api-key')
-    if (x?.trim())
+    if (x !== undefined)
       return x.trim()
     // @ts-expect-error h3 event
     const auth = getRequestHeader(event, 'authorization')
-    if (auth && auth.toLowerCase().startsWith('bearer '))
-      return auth.slice(7).trim()
+    if (auth && /^bearer(?:\s+|$)/i.test(auth.trim()))
+      return auth.trim().slice(6).trim()
   }
   catch { /* fall through */ }
 
   const h = (event as { node?: { req?: { headers?: Record<string, string | string[] | undefined> } } }).node?.req?.headers || {}
   const x = h['x-api-key']
-  if (typeof x === 'string' && x.trim())
-    return x.trim()
-  if (Array.isArray(x) && x[0])
-    return String(x[0]).trim()
+  if (x !== undefined)
+    return Array.isArray(x) ? String(x[0] ?? '').trim() : String(x).trim()
 
   const auth = h.authorization
   const a = Array.isArray(auth) ? auth[0] : auth
-  if (typeof a === 'string' && a.toLowerCase().startsWith('bearer '))
-    return a.slice(7).trim()
+  if (typeof a === 'string' && /^bearer(?:\s+|$)/i.test(a.trim()))
+    return a.trim().slice(6).trim()
   return null
 }
 
@@ -86,6 +90,7 @@ export async function verifyApiKey(plain: string): Promise<AuthContext | null> {
     websiteId: row.websiteId,
     scopes: parseScopes(row.scopes),
     name: row.name,
+    authType: 'apikey',
   }
 }
 
@@ -95,9 +100,16 @@ export function hasScope(ctx: AuthContext, scope: Scope) {
   return ctx.scopes.includes(scope)
 }
 
-export async function requireAuth(
+/**
+ * Resolve either an explicit API key header (`x-api-key` / `Authorization: Bearer`)
+ * or a `pulse_session` cookie (with CSRF verification on mutating methods).
+ *
+ * Precedence is strictly exclusive: if an API key header is present and invalid,
+ * this throws 401 and NEVER falls back to a browser cookie.
+ */
+export async function authenticateRequest(
   event: Parameters<typeof extractApiKey>[0] & { context: Record<string, unknown> },
-  scope: Scope,
+  opts?: { allowMutationWithoutCsrf?: boolean },
 ): Promise<AuthContext> {
   const ip = clientIp(event as never)
   const failKey = `authfail:${ip}`
@@ -105,18 +117,45 @@ export async function requireAuth(
     throw createError({ statusCode: 429, statusMessage: 'Too many failed attempts' })
 
   const plain = extractApiKey(event)
-  if (!plain) {
-    throw createError({ statusCode: 401, statusMessage: 'Missing API key (x-api-key or Bearer)' })
+  if (plain !== null) {
+    const ctx = await verifyApiKey(plain)
+    if (!ctx) {
+      rateLimit(failKey, 30, 60_000)
+      throw createError({ statusCode: 401, statusMessage: 'Invalid or revoked API key' })
+    }
+    event.context.pulseAuth = ctx
+    return ctx
   }
-  const ctx = await verifyApiKey(plain)
-  if (!ctx) {
-    rateLimit(failKey, 30, 60_000)
-    throw createError({ statusCode: 401, statusMessage: 'Invalid or revoked API key' })
+
+  const sessionRes = await verifySessionCookie(event as H3Event)
+  if (!sessionRes)
+    throw createError({ statusCode: 401, statusMessage: 'Authentication required' })
+
+  const method = getMethod(event as H3Event).toUpperCase()
+  if (!opts?.allowMutationWithoutCsrf && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(method))
+    verifyCsrf(event as H3Event, sessionRes.session.csrfToken)
+
+  const ctx: AuthContext = {
+    keyId: sessionRes.session.id,
+    userId: sessionRes.user.id,
+    authType: 'session',
+    websiteId: null,
+    scopes: ['admin', 'read', 'collect'],
+    name: sessionRes.user.username,
+    csrfToken: sessionRes.session.csrfToken,
   }
+  event.context.pulseAuth = ctx
+  return ctx
+}
+
+export async function requireAuth(
+  event: Parameters<typeof extractApiKey>[0] & { context: Record<string, unknown> },
+  scope: Scope,
+): Promise<AuthContext> {
+  const ctx = await authenticateRequest(event)
   if (!hasScope(ctx, scope)) {
     throw createError({ statusCode: 403, statusMessage: `Missing scope: ${scope}` })
   }
-  event.context.pulseAuth = ctx
   return ctx
 }
 
@@ -217,14 +256,42 @@ export async function resolveWebsiteById(id: string) {
   return rows[0] || null
 }
 
-/** Ensure at least one non-revoked global admin key exists. */
+const BOOTSTRAP_META_KEY = 'bootstrap_admin_initialized'
+
+async function markBootstrapInitialized() {
+  const db = useDb()
+  const now = Date.now()
+  await db.insert(systemMeta)
+    .values({ key: BOOTSTRAP_META_KEY, value: '1', updatedAt: now })
+    .onConflictDoUpdate({
+      target: systemMeta.key,
+      set: { value: '1', updatedAt: now },
+    })
+}
+
+/**
+ * Bootstrap the initial global admin API key exactly once per database.
+ * Never resurrects a key once initialized or if any global key (even revoked) or admin user exists.
+ */
 export async function ensureBootstrapAdmin() {
   const db = useDb()
-  const existing = await db.select().from(apiKeys)
-    .where(and(isNull(apiKeys.websiteId), isNull(apiKeys.revokedAt)))
-    .limit(1)
-  if (existing.length)
+  const meta = await db.select().from(systemMeta).where(eq(systemMeta.key, BOOTSTRAP_META_KEY)).limit(1)
+  if (meta.length)
     return { bootstrapped: false as const }
+
+  const existingUser = await db.select({ id: adminUsers.id }).from(adminUsers).limit(1)
+  if (existingUser.length) {
+    await markBootstrapInitialized()
+    return { bootstrapped: false as const }
+  }
+
+  const existingGlobalKey = await db.select({ id: apiKeys.id }).from(apiKeys)
+    .where(isNull(apiKeys.websiteId))
+    .limit(1)
+  if (existingGlobalKey.length) {
+    await markBootstrapInitialized()
+    return { bootstrapped: false as const }
+  }
 
   const config = useRuntimeConfig()
   const envKey = String(config.pulseBootstrapAdminKey || process.env.PULSE_BOOTSTRAP_ADMIN_KEY || '').trim()
@@ -241,6 +308,7 @@ export async function ensureBootstrapAdmin() {
     name: 'bootstrap-admin',
     scopes: ['admin', 'read', 'collect'],
   })
+  await markBootstrapInitialized()
 
   if (generated) {
     try {
@@ -258,6 +326,43 @@ export async function ensureBootstrapAdmin() {
   }
 
   return { bootstrapped: true as const, generated }
+}
+
+/** Optional env-var seeding for automated / Docker deployments (`PULSE_ADMIN_PASSWORD`). */
+export async function ensureEnvAdminUser() {
+  const password = process.env.PULSE_ADMIN_PASSWORD
+  if (!password)
+    return { seeded: false as const }
+
+  const db = useDb()
+  const existing = await db.select({ id: adminUsers.id }).from(adminUsers).limit(1)
+  if (existing.length)
+    return { seeded: false as const }
+
+  if (password.length < 12) {
+    console.error('[pulse] PULSE_ADMIN_PASSWORD must be at least 12 chars; skipping admin seed')
+    return { seeded: false as const }
+  }
+
+  const rawUser = (process.env.PULSE_ADMIN_USERNAME || 'admin').trim()
+  const username = /^[a-zA-Z0-9._-]{2,64}$/.test(rawUser) ? rawUser : 'admin'
+  const rawEmail = process.env.PULSE_ADMIN_EMAIL?.trim() || null
+  const passwordHash = await hashPassword(password)
+  const now = Date.now()
+
+  await db.insert(adminUsers).values({
+    id: newId('adm'),
+    username,
+    email: rawEmail,
+    passwordHash,
+    mustChangePassword: 0,
+    createdAt: now,
+    updatedAt: now,
+    lastLoginAt: null,
+  })
+  await markBootstrapInitialized()
+  console.info(`[pulse] Seeded initial admin user "${username}" from PULSE_ADMIN_PASSWORD`)
+  return { seeded: true as const, username }
 }
 
 export function assertWebsiteAccess(ctx: AuthContext, websiteId: string) {

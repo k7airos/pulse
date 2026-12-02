@@ -1,4 +1,4 @@
-import { assertWebsiteAccess, requireAuth, resolveWebsiteById } from '../../../../utils/auth/apiKey'
+import { assertWebsiteAccess, hasScope, requireAuth, resolveWebsiteById } from '../../../../utils/auth/apiKey'
 
 export default defineEventHandler(async (event) => {
   const auth = await requireAuth(event, 'read')
@@ -7,5 +7,10 @@ export default defineEventHandler(async (event) => {
   const website = await resolveWebsiteById(id)
   if (!website)
     throw createError({ statusCode: 404, statusMessage: 'Website not found' })
-  return { website }
+  return {
+    website: {
+      ...website,
+      shareId: hasScope(auth, 'admin') ? website.shareId : null,
+    },
+  }
 })

@@ -24,13 +24,13 @@ function onLoaded(r: { website: { name: string, domain: string | null }, range: 
     <AppHeader minimal>
       <template #crumb>
         <span class="truncate font-medium text-highlighted">{{ name || '…' }}</span>
-        <UBadge size="sm" variant="subtle" color="neutral">
+        <UBadge size="sm" variant="subtle" color="neutral" class="shrink-0">
           {{ $t('settings.readonly') }}
         </UBadge>
       </template>
     </AppHeader>
     <main class="mx-auto w-full max-w-[1180px] space-y-3 px-3 py-3 sm:px-4">
-      <p v-if="domain" class="font-mono-tight text-[11px] text-muted">
+      <p v-if="domain" class="font-mono-tight break-all text-[11px] text-muted">
         {{ domain }}<template v-if="tz"> · {{ tz }}</template>
       </p>
       <SiteReport mode="share" :share-id="shareId" @loaded="onLoaded" />

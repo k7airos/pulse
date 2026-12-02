@@ -6,23 +6,39 @@ export interface FunnelStepResult {
   fromPrevious: number
   fromFirst: number
 }
+export interface FunnelGroupResult {
+  key: string
+  truncated: boolean
+  steps: FunnelStepResult[]
+}
 export interface FunnelRow {
   id: string
   name: string
   windowMinutes: number
-  result: { truncated: boolean, steps: FunnelStepResult[] }
+  steps?: Array<{ type: 'path' | 'event', value: string }>
+  result: { truncated: boolean, steps: FunnelStepResult[], groups?: FunnelGroupResult[] }
 }
 
-defineProps<{ funnels: FunnelRow[], readonly?: boolean }>()
+const props = withDefaults(defineProps<{
+  funnels: FunnelRow[]
+  readonly?: boolean
+  groupBy?: string
+}>(), {
+  groupBy: '',
+})
+
 const emit = defineEmits<{
-  create: [funnel: { name: string, steps: Array<{ type: 'path' | 'event', value: string }>, windowMinutes: number }]
-  remove: [id: string]
+  'create': [funnel: { name: string, steps: Array<{ type: 'path' | 'event', value: string }>, windowMinutes: number }]
+  'update': [id: string, funnel: { name: string, steps: Array<{ type: 'path' | 'event', value: string }>, windowMinutes: number }]
+  'remove': [id: string]
+  'update:groupBy': [value: string]
 }>()
 
 const { t } = useI18n()
 const { formatNum } = useFormat()
 
 const open = ref(false)
+const editingId = ref<string | null>(null)
 const name = ref('')
 const windowMinutes = ref(1440)
 const steps = ref<Array<{ type: 'path' | 'event', value: string }>>([
@@ -30,21 +46,59 @@ const steps = ref<Array<{ type: 'path' | 'event', value: string }>>([
   { type: 'event', value: '' },
 ])
 
+const groupByModel = computed({
+  get: () => props.groupBy || '__none__',
+  set: (v: string) => emit('update:groupBy', v === '__none__' ? '' : v),
+})
+
+const groupByItems = computed(() => [
+  { label: t('funnels.groupNone'), value: '__none__' },
+  { label: t('funnels.groupChannel'), value: 'channel' },
+  { label: t('funnels.groupUtmSource'), value: 'utm_source' },
+  { label: t('funnels.groupDevice'), value: 'device' },
+  { label: t('funnels.groupCountry'), value: 'country' },
+  { label: t('funnels.groupExperiment'), value: 'experiment' },
+])
+
 const typeItems = computed(() => [
   { label: t('goals.typePath'), value: 'path' as const },
   { label: t('goals.typeEvent'), value: 'event' as const },
 ])
-const windowItems = computed(() => [
-  { label: t('funnels.win30m'), value: 30 },
-  { label: t('funnels.win1d'), value: 1440 },
-  { label: t('funnels.win7d'), value: 10080 },
-])
+const windowItems = computed(() => {
+  const base = [
+    { label: t('funnels.win30m'), value: 30 },
+    { label: t('funnels.win1d'), value: 1440 },
+    { label: t('funnels.win7d'), value: 10080 },
+  ]
+  if (!base.some(b => b.value === windowMinutes.value))
+    base.push({ label: `${windowMinutes.value} ${t('funnels.minutes')}`, value: windowMinutes.value })
+  return base
+})
 
 const valid = computed(() =>
   !!name.value.trim()
   && steps.value.length >= 2
   && steps.value.every(s => s.value.trim() && (s.type === 'event' || s.value.trim().startsWith('/'))),
 )
+
+function openCreate() {
+  editingId.value = null
+  name.value = ''
+  windowMinutes.value = 1440
+  steps.value = [{ type: 'path', value: '' }, { type: 'event', value: '' }]
+  open.value = true
+}
+
+function openEdit(f: FunnelRow) {
+  editingId.value = f.id
+  name.value = f.name
+  windowMinutes.value = f.windowMinutes
+  const srcSteps = f.steps?.length
+    ? f.steps
+    : f.result.steps.map(s => ({ type: s.type, value: s.value }))
+  steps.value = srcSteps.map(s => ({ type: s.type, value: s.value }))
+  open.value = true
+}
 
 function addStep() {
   if (steps.value.length < 8)
@@ -57,49 +111,73 @@ function removeStep(i: number) {
 function submit() {
   if (!valid.value)
     return
-  emit('create', {
+  const payload = {
     name: name.value.trim(),
     steps: steps.value.map(s => ({ type: s.type, value: s.value.trim() })),
     windowMinutes: windowMinutes.value,
-  })
+  }
+  if (editingId.value)
+    emit('update', editingId.value, payload)
+  else
+    emit('create', payload)
   open.value = false
+  editingId.value = null
   name.value = ''
   steps.value = [{ type: 'path', value: '' }, { type: 'event', value: '' }]
 }
 
 function pct(r: number) {
+  if (!Number.isFinite(r))
+    return '0%'
   return `${Math.round(r * 1000) / 10}%`
 }
 </script>
 
 <template>
-  <section class="rounded-lg border border-default bg-default">
-    <header class="flex items-center justify-between border-b border-default px-3 py-1.5">
+  <section class="min-w-0 rounded-lg border border-default bg-default">
+    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-default px-3 py-1.5">
       <h2 class="text-xs font-semibold text-highlighted">
         {{ $t('funnels.title') }}
       </h2>
-      <UButton v-if="!readonly" size="xs" variant="soft" color="neutral" icon="i-lucide-plus" @click="open = true">
-        {{ $t('funnels.add') }}
-      </UButton>
+      <div class="flex items-center gap-1.5">
+        <USelect
+          v-model="groupByModel"
+          :items="groupByItems"
+          size="xs"
+          class="w-32"
+          :aria-label="$t('funnels.groupBy')"
+        />
+        <UButton v-if="!readonly" size="xs" variant="soft" color="neutral" icon="i-lucide-plus" @click="openCreate">
+          {{ $t('funnels.add') }}
+        </UButton>
+      </div>
     </header>
 
     <div v-if="funnels.length" class="divide-y divide-default">
       <article v-for="f in funnels" :key="f.id" class="group px-3 py-2.5">
         <div class="mb-2 flex items-center justify-between gap-2">
-          <h3 class="text-[13px] font-medium text-highlighted">
+          <h3 class="min-w-0 break-words text-[13px] font-medium text-highlighted">
             {{ f.name }}
             <span class="ml-1 text-[11px] font-normal text-muted">· {{ $t('funnels.within', { n: f.windowMinutes >= 1440 ? `${f.windowMinutes / 1440} ${$t('funnels.days')}` : `${f.windowMinutes} ${$t('funnels.minutes')}` }) }}</span>
           </h3>
-          <UButton
-            v-if="!readonly"
-            size="xs"
-            variant="ghost"
-            color="neutral"
-            icon="i-lucide-trash-2"
-            :aria-label="$t('goals.remove')"
-            class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-            @click="emit('remove', f.id)"
-          />
+          <div v-if="!readonly" class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+            <UButton
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              icon="i-lucide-pencil"
+              :aria-label="$t('funnels.edit')"
+              @click="openEdit(f)"
+            />
+            <UButton
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              icon="i-lucide-trash-2"
+              :aria-label="$t('goals.remove')"
+              @click="emit('remove', f.id)"
+            />
+          </div>
         </div>
         <ol class="space-y-1">
           <li v-for="(s, i) in f.result.steps" :key="i" class="relative flex h-7 items-center gap-2 overflow-hidden rounded px-2 text-[13px]">
@@ -117,6 +195,35 @@ function pct(r: number) {
             </span>
           </li>
         </ol>
+
+        <div v-if="groupBy && f.result.groups?.length" class="mt-2.5 space-y-1.5 rounded-md border border-default bg-elevated/50 p-2">
+          <div class="text-[11px] font-semibold text-muted">
+            {{ $t('funnels.segments') }} ({{ groupBy }})
+          </div>
+          <div class="overflow-x-auto">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th>{{ groupBy }}</th>
+                  <th v-for="(s, si) in f.result.steps" :key="si">
+                    #{{ si + 1 }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="g in f.result.groups.slice(0, 8)" :key="g.key">
+                  <td class="font-mono-tight text-highlighted">
+                    {{ g.key || '—' }}
+                  </td>
+                  <td v-for="(gs, gsi) in g.steps" :key="gsi" class="num text-muted">
+                    {{ formatNum(gs.visitors) }} ({{ pct(gs.fromFirst) }})
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <p v-if="f.result.truncated" class="mt-1 text-[11px] text-muted">
           {{ $t('funnels.truncated') }}
         </p>
@@ -126,7 +233,11 @@ function pct(r: number) {
       {{ readonly ? $t('funnels.empty') : $t('funnels.emptyHint') }}
     </p>
 
-    <UModal v-model:open="open" :title="$t('funnels.createTitle')" :description="$t('funnels.createDesc')">
+    <UModal
+      v-model:open="open"
+      :title="editingId ? $t('funnels.editTitle') : $t('funnels.createTitle')"
+      :description="editingId ? $t('funnels.editDesc') : $t('funnels.createDesc')"
+    >
       <template #body>
         <form class="space-y-3" @submit.prevent="submit">
           <UFormField :label="$t('goals.name')" required>
@@ -134,10 +245,10 @@ function pct(r: number) {
           </UFormField>
           <UFormField :label="$t('funnels.steps')" required>
             <div class="space-y-1.5">
-              <div v-for="(s, i) in steps" :key="i" class="grid grid-cols-[1.25rem_7rem_1fr_auto] items-center gap-1.5">
+              <div v-for="(s, i) in steps" :key="i" class="grid grid-cols-[1.25rem_6.5rem_minmax(0,1fr)_auto] items-center gap-1.5 sm:grid-cols-[1.25rem_7rem_minmax(0,1fr)_auto]">
                 <span class="num text-center text-[11px] font-bold text-muted">{{ i + 1 }}</span>
-                <USelect v-model="s.type" size="sm" :items="typeItems" />
-                <UInput v-model="s.value" size="sm" :placeholder="s.type === 'event' ? 'signup' : $t('goals.pathPlaceholder')" class="font-mono-tight" />
+                <USelect v-model="s.type" size="sm" :items="typeItems" class="w-full min-w-0" />
+                <UInput v-model="s.value" size="sm" :placeholder="s.type === 'event' ? 'signup' : $t('goals.pathPlaceholder')" class="font-mono-tight w-full min-w-0" />
                 <UButton
                   size="xs"
                   variant="ghost"

@@ -14,7 +14,6 @@ export default defineAppConfig({
       primary: 'brand', // @akairos/design/tailwind.css 提供色阶
       neutral: 'zinc',
     },
-    icons: { dynamic: true },
     // 工作台 compact 密度：控件 36px，按压反馈来自设计包 .family-action
     button: {
       slots: { base: 'family-action family-control' },

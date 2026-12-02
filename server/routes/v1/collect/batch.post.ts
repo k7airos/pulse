@@ -6,18 +6,28 @@ import {
 } from '../../../utils/auth/apiKey'
 import { collectBatchSchema } from '../../../utils/collectParse'
 import { normLanguage } from '../../../utils/enrich'
-import { parseWith, readJsonBody } from '../../../utils/http'
-import { rateLimit } from '../../../utils/rateLimit'
+import { clientIp, parseWith, readJsonBody } from '../../../utils/http'
+import { rateLimit, rateLimitPeek } from '../../../utils/rateLimit'
 import { ingestEvent } from '../../../utils/store/events'
 
 export default defineEventHandler(async (event) => {
+  const ip = clientIp(event)
+  const failKey = `authfail:${ip}`
+  if (!rateLimitPeek(failKey)) {
+    throw createError({ statusCode: 429, statusMessage: 'Too many failed attempts' })
+  }
+
   const plain = extractApiKey(event)
   if (!plain) {
     throw createError({ statusCode: 401, statusMessage: 'Batch collect requires API key' })
   }
   const auth = await verifyApiKey(plain)
-  if (!auth || !hasScope(auth, 'collect')) {
-    throw createError({ statusCode: 403, statusMessage: 'Invalid collect key' })
+  if (!auth) {
+    rateLimit(failKey, 30, 60_000)
+    throw createError({ statusCode: 401, statusMessage: 'Invalid or revoked API key' })
+  }
+  if (!hasScope(auth, 'collect')) {
+    throw createError({ statusCode: 403, statusMessage: 'Missing scope: collect' })
   }
 
   if (!rateLimit(`batch:${auth.keyId}`, 60, 60_000)) {

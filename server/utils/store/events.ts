@@ -59,6 +59,28 @@ function stripHash(u: string | null | undefined, dropQuery = false) {
   return s.slice(0, 1024) || null
 }
 
+const UTM_QUERY_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const
+
+/** Strip `#hash` and all non-UTM query parameters to avoid persisting tokens/PII in `events.url`. */
+export function sanitizeEventUrl(raw: string | null | undefined): string | null {
+  const s = stripHash(raw)
+  if (!s)
+    return null
+  const qIdx = s.indexOf('?')
+  if (qIdx === -1)
+    return s
+  const base = s.slice(0, qIdx)
+  const params = new URLSearchParams(s.slice(qIdx + 1))
+  const kept = new URLSearchParams()
+  for (const k of UTM_QUERY_KEYS) {
+    const v = params.get(k)
+    if (v !== null && v !== '')
+      kept.set(k, v)
+  }
+  const qs = kept.toString()
+  return (qs ? `${base}?${qs}` : base).slice(0, 1024) || null
+}
+
 function sanitizeProps(props: CollectInput['props']) {
   if (!props || typeof props !== 'object')
     return null
@@ -151,7 +173,8 @@ export async function ingestEvent(input: CollectInput) {
   const type = input.type
   const name = type === 'event' ? (input.name || 'unknown') : null
   const path = normalizePath(input.path)
-  const url = stripHash(input.url)
+  const rawUrl = stripHash(input.url)
+  const url = sanitizeEventUrl(rawUrl)
   const referrer = stripHash(input.referrer, true)
   const props = sanitizeProps(input.props)
   const sessionId = input.sessionId?.slice(0, 64) || null
@@ -171,7 +194,7 @@ export async function ingestEvent(input: CollectInput) {
         FROM events WHERE website_id = ? AND session_id = ? ORDER BY ts ASC LIMIT 1
       `).get(site.id, sessionId) as Attribution | undefined
     }
-    attr ||= attributionOf(url, referrer, site.domain)
+    attr ||= attributionOf(rawUrl, referrer, site.domain)
 
     sqlite.prepare(`
       INSERT INTO events (
@@ -197,6 +220,30 @@ export async function ingestEvent(input: CollectInput) {
       bumpAggregate(sqlite, { ...base, path: '', eventName: en })
       if (path)
         bumpAggregate(sqlite, { ...base, path, eventName: en })
+    }
+
+    if (visitorId) {
+      sqlite.prepare(`
+        INSERT INTO visitor_cohorts (
+          id, website_id, visitor_id, first_seen_at, first_day, first_channel, first_utm_source, first_utm_campaign
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(website_id, visitor_id) DO UPDATE SET
+          first_seen_at = excluded.first_seen_at,
+          first_day = excluded.first_day,
+          first_channel = excluded.first_channel,
+          first_utm_source = excluded.first_utm_source,
+          first_utm_campaign = excluded.first_utm_campaign
+        WHERE excluded.first_seen_at < visitor_cohorts.first_seen_at
+      `).run(
+        newId('vc'),
+        site.id,
+        visitorId,
+        ts,
+        day,
+        attr.channel || 'direct',
+        attr.utm_source,
+        attr.utm_campaign,
+      )
     }
   })
   run()
@@ -387,11 +434,13 @@ export function getBreakdown(
   const col = columnOf(by)
   // Filtering by an event name means "look at those events" for every dimension.
   const type = by === 'event' || filters.event ? 'event' : 'pageview'
+  const expr = by === 'channel' ? `COALESCE(NULLIF(${col}, ''), 'direct')` : col
+  const nonNullFilter = by === 'channel' ? '' : ` AND ${col} IS NOT NULL AND ${col} != ''`
   const rows = sqlite.prepare(`
-    SELECT ${col} AS x, COUNT(*) AS c, COUNT(DISTINCT visitor_id) AS uv
+    SELECT ${expr} AS x, COUNT(*) AS c, COUNT(DISTINCT visitor_id) AS uv
     FROM events
-    WHERE website_id = ? AND type = ? AND day BETWEEN ? AND ? AND ${col} IS NOT NULL AND ${col} != ''${f.sql}
-    GROUP BY ${col} ORDER BY c DESC LIMIT ?
+    WHERE website_id = ? AND type = ? AND day BETWEEN ? AND ?${nonNullFilter}${f.sql}
+    GROUP BY ${expr} ORDER BY c DESC LIMIT ?
   `).all(siteId, type, startDay, endDay, ...f.args, limit) as Array<{ x: string, c: number, uv: number }>
   return rows.map(r => ({ x: r.x, count: Number(r.c || 0), visitors: Number(r.uv || 0) }))
 }

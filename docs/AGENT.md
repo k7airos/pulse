@@ -1,100 +1,110 @@
-# Pulse for Agents
+# Pulse for AI Agents (MCP & REST)
 
-All management and read paths use **API keys**. No browser login required.
+Pulse is built **Agent-first**: AI coding agents, growth copilots, and scheduled automations can connect natively over **Model Context Protocol (MCP)** or call `/v1/*` REST endpoints with scoped API keys.
 
-## Headers
+---
 
+## 1. Connect via MCP (Recommended)
+
+Pulse ships a 35-tool MCP server enforcing the exact same `read`, `collect`, and `admin` scopes (plus per-website isolation) as the HTTP API.
+
+### Option A: Remote Streamable HTTP (`/v1/mcp`)
+
+Point Claude Code, Cursor, Antigravity, Windsurf, or any MCP client supporting Streamable HTTP to `/v1/mcp`:
+
+```json
+{
+  "mcpServers": {
+    "pulse": {
+      "type": "http",
+      "url": "https://pulse.example.com/v1/mcp",
+      "headers": {
+        "Authorization": "Bearer pk_live_yourScopedApiKey"
+      }
+    }
+  }
+}
 ```
-x-api-key: pk_live_…
-# or
-Authorization: Bearer pk_live_…
+
+### Option B: Local `stdio` (`pnpm mcp`)
+
+When running on the same machine as the SQLite data directory:
+
+```json
+{
+  "mcpServers": {
+    "pulse": {
+      "command": "node",
+      "args": ["/path/to/pulse/server/mcp/stdio.ts"],
+      "env": {
+        "PULSE_DATA_DIR": "/path/to/pulse/.data",
+        "PULSE_MCP_API_KEY": "pk_live_yourScopedApiKey"
+      }
+    }
+  }
+}
 ```
 
-## Bootstrap
+*(For trusted local owner workflows without minting a key first, you can pass `"args": ["/path/to/pulse/server/mcp/stdio.ts", "--admin"]`.)*
 
-1. Start Pulse once. If no admin key exists:
-   - uses `PULSE_BOOTSTRAP_ADMIN_KEY` env, or
-   - writes a generated key to `$PULSE_DATA_DIR/BOOTSTRAP_ADMIN_KEY.txt`
-2. Use that key as admin (`scopes: admin,read,collect`).
+### Available MCP Tools (35)
 
-## Create a website
+| Category | Required Scope | Tools |
+|---|---|---|
+| **Web & Product Analytics (12)** | `read` | `list_websites`, `get_overview`, `get_website_overview`, `get_report`, `get_breakdown`, `get_timeseries`, `list_events`, `get_interest`, `get_retention`, `get_attribution`, `get_funnels`, `list_goals` |
+| **Growth Cockpit, Experiments & VOC (6)** | `read` | `get_cockpit`, `list_channels`, `query_channel_metrics`, `list_experiments`, `get_experiment_results`, `query_voc` |
+| **Telemetry & Channel Ingestion (5)** | `collect` | `collect_event`, `collect_batch`, `ingest_channel_metrics`, `record_experiment_metrics`, `create_voc` |
+| **Configuration & Triage (12)** | `admin` | `create_website`, `update_website`, `delete_website`, `manage_goal`, `manage_funnel`, `manage_share`, `manage_api_keys`, `manage_channel_connector`, `import_channel_data`, `manage_experiment`, `manage_voc`, `prune_website` |
+
+---
+
+## 2. Direct REST Recipes (`curl`)
+
+All API calls accept `x-api-key: pk_live_…` or `Authorization: Bearer pk_live_…`. Full machine-readable schema: `GET /v1/openapi.json?lang=en`.
+
+### Query Traffic, Retention, Funnels & Attribution (`read` key)
 
 ```bash
-curl -s -X POST "$PULSE/v1/websites" \
-  -H "x-api-key: $ADMIN_KEY" \
-  -H "content-type: application/json" \
-  -d '{"name":"my-site","domain":"example.com","timezone":"Asia/Shanghai","withKeys":true}'
+export PULSE="http://127.0.0.1:4592"
+export KEY="pk_live_…"
+
+# Global overview & unified Growth Cockpit
+curl -s "$PULSE/v1/overview" -H "x-api-key: $KEY"
+curl -s "$PULSE/v1/cockpit?days=7" -H "x-api-key: $KEY"
+
+# Full report with period-over-period comparison and mobile/social filters
+curl -s "$PULSE/v1/websites/$SITE_ID/report?days=7&compare=prev&device=mobile&channel=social" \
+  -H "x-api-key: $KEY"
+
+# Cohort retention (D0..D30) & multi-touch / Zero-Link attribution
+curl -s "$PULSE/v1/websites/$SITE_ID/retention?range=30d" -H "x-api-key: $KEY"
+curl -s "$PULSE/v1/websites/$SITE_ID/attribution?days=14&model=first_touch" -H "x-api-key: $KEY"
+
+# Multi-step funnel segmented by channel
+curl -s "$PULSE/v1/websites/$SITE_ID/funnels/$FUNNEL_ID?days=30&groupBy=channel" -H "x-api-key: $KEY"
 ```
 
-Response includes `website.publicId` (`ws_…`) and one-time plain keys (collect / read).
-
-## Collect (browser-compatible, no key required)
+### Push External Metrics, Experiments & VOC (`collect` or `admin` key)
 
 ```bash
-curl -s -X POST "$PULSE/v1/collect" \
-  -H "content-type: application/json" \
+# Ingest App Store / GitHub / Relay metrics into the Growth Cockpit
+curl -s -X POST "$PULSE/v1/channels/ingest" \
+  -H "x-api-key: $KEY" -H "content-type: application/json" \
   -d '{
-    "websiteId":"ws_xxx",
-    "type":"pageview",
-    "path":"/blog/hello",
-    "visitorId":"v_demo",
-    "sessionId":"s_demo"
+    "channel": "github",
+    "sourceKey": "acme/cloud",
+    "day": "2026-12-01",
+    "metrics": { "stars": 1280, "forks": 94, "uniqueVisitors": 412, "views": 1390 }
   }'
+
+# Record A/B experiment exposures & conversions, then check Z-test significance
+curl -s -X POST "$PULSE/v1/experiments/$EXP_ID/metrics" \
+  -H "x-api-key: $KEY" -H "content-type: application/json" \
+  -d '{"day":"2026-12-01","variantKey":"variant_b","exposures":2000,"clicks":190,"conversions":48}'
+curl -s "$PULSE/v1/experiments/$EXP_ID/results" -H "x-api-key: $KEY"
+
+# Log community / user VOC feedback
+curl -s -X POST "$PULSE/v1/voc" \
+  -H "x-api-key: $KEY" -H "content-type: application/json" \
+  -d '{"source":"x","author":"@jane","content":"MCP setup took 30 seconds!","sentiment":"positive","category":"praise"}'
 ```
-
-Event:
-
-```bash
-curl -s -X POST "$PULSE/v1/collect" \
-  -H "content-type: application/json" \
-  -d '{
-    "websiteId":"ws_xxx",
-    "type":"event",
-    "name":"quiz_complete",
-    "path":"/blog/hello/result",
-    "props":{"quizId":"abstract-mbti","typeId":"INTJ"},
-    "visitorId":"v_demo"
-  }'
-```
-
-## Query (requires `read` key)
-
-```bash
-# 7d stats
-curl -s "$PULSE/v1/websites/$SITE_ID/stats" -H "x-api-key: $READ_KEY"
-
-# path breakdown
-curl -s "$PULSE/v1/websites/$SITE_ID/metrics?type=path" -H "x-api-key: $READ_KEY"
-
-# event breakdown
-curl -s "$PULSE/v1/websites/$SITE_ID/metrics?type=event" -H "x-api-key: $READ_KEY"
-
-# social proof
-curl -s "$PULSE/v1/websites/$SITE_ID/interest?pathPrefix=/blog/hello&days=7" \
-  -H "x-api-key: $READ_KEY"
-```
-
-## Rich queries (read key)
-
-```bash
-# whole report: totals, daily series, comparison with the previous period, top panels, goals
-curl -s "$PULSE/v1/websites/$SITE_ID/report?days=7&compare=prev" -H "x-api-key: $READ_KEY"
-
-# any dimension: path | event | referrer | channel | utm_source | utm_medium | utm_campaign
-#                country | browser | os | device | language
-curl -s "$PULSE/v1/websites/$SITE_ID/breakdown?by=channel&days=30" -H "x-api-key: $READ_KEY"
-
-# filters combine and apply everywhere (here: mobile visitors from social, last 7 days)
-curl -s "$PULSE/v1/websites/$SITE_ID/report?days=7&device=mobile&channel=social" -H "x-api-key: $READ_KEY"
-
-# goals and funnels
-curl -s -X POST "$PULSE/v1/websites/$SITE_ID/goals" -H "x-api-key: $ADMIN_KEY" -H 'content-type: application/json' \
-  -d '{"name":"Signup","type":"event","value":"signup"}'
-curl -s -X POST "$PULSE/v1/websites/$SITE_ID/funnels" -H "x-api-key: $ADMIN_KEY" -H 'content-type: application/json' \
-  -d '{"name":"Landing → Signup","steps":[{"type":"path","value":"/"},{"type":"event","value":"signup"}]}'
-curl -s "$PULSE/v1/websites/$SITE_ID/funnels?days=30" -H "x-api-key: $READ_KEY"
-```
-
-## OpenAPI
-
-`GET /v1/openapi.json`

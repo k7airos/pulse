@@ -1,57 +1,87 @@
-# Pulse
+<div align="center">
+  <img src="./public/favicon.svg" width="64" height="64" alt="Pulse logo" />
+  <h1>Pulse</h1>
+  <p><strong>自托管、Agent 优先的产品流量分析与增长营销平台 —— 仅依赖单个 SQLite 文件。</strong></p>
 
-**轻量、API Key 优先的网站统计。** 浏览量、事件、流量来源、设备、目标和漏斗，全部装在一个小型自托管服务里，数据只存一个 SQLite 文件。可以当作 Umami 的轻量替代，并且从设计上就让人和 AI Agent 都能读到数据。
+  <p>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-750EE4.svg" alt="MIT License" /></a>
+    <a href="https://www.npmjs.com/package/@akairos/nuxt-pulse"><img src="https://img.shields.io/npm/v/@akairos/nuxt-pulse?color=750EE4&label=%40akairos%2Fnuxt-pulse" alt="@akairos/nuxt-pulse on npm" /></a>
+    <img src="https://img.shields.io/badge/node-%3E%3D22-339933.svg" alt="Node >= 22" />
+    <img src="https://img.shields.io/badge/storage-SQLite-003B57.svg" alt="SQLite" />
+    <a href="./docs/AGENT.md"><img src="https://img.shields.io/badge/MCP-35_Tools-750EE4.svg" alt="MCP 35 Tools" /></a>
+  </p>
 
-[English](./README.md) · 简体中文
+  <p>
+    <a href="./README.md">English</a> · <strong>简体中文</strong>
+  </p>
 
-![总览](./docs/screenshots/overview-zh.png)
+  <p>
+    <a href="#快速开始">快速开始</a> ·
+    <a href="#接入-ai-agentmcp">MCP 与 Agent</a> ·
+    <a href="#埋点与外部渠道接入">埋点与渠道</a> ·
+    <a href="#环境变量配置">配置说明</a> ·
+    <a href="./docs/API.md">HTTP API</a> ·
+    <a href="./docs/MIGRATE_FROM_UMAMI.md">从 Umami 迁移</a>
+  </p>
+</div>
 
-> 截图使用脚本生成的演示数据（`scripts/seed-demo.mjs`）。
+---
 
-## 功能
+Pulse 将**注重隐私的轻量级网站与产品埋点统计**（浏览量、自定义事件、多步漏斗、留存队列）与**统一的产品增长驾驶舱**（多触点与零链接归因、A/B 与社媒实验、社群 VOC 反馈，以及 App Store、GitHub、X、中继节点等外部指标联动）融为一体。无需部署 ClickHouse / Postgres / Redis，单文件 SQLite 开箱即用，并内置原生 **MCP（Model Context Protocol）服务**供 AI Agent 直接查询与运营。
 
-- **一切皆 API。** 界面上每个页面都由 `/v1/*` 提供，API Key 分 `collect` / `read` / `admin` 三种权限，OpenAPI 在 `/v1/openapi.json`，另有简短的 [Agent 指南](./docs/AGENT.md)。
-- **流量来源。** 来源网站、渠道（直接访问、自然搜索、社交、外部引荐、邮件、付费、其他活动）和 UTM 来源 / 媒介 / 活动。会话的第一次访问决定整个会话的来源，所以事件和目标也能按渠道筛选。
-- **访客画像。** 浏览器、系统、设备、国家/地区、语言。不保存 IP，也不保存原始 User-Agent。
-- **全局筛选。** 点任意一行，页面上所有数字、图表、目标和漏斗一起联动；API 同样支持。
-- **目标和漏斗。** 事件或页面目标及转化率；按顺序的漏斗，可设步骤间最长间隔。
-- **对比。** 上一周期或去年同期，也可自定义日期范围。
-- **每个站点独立时区**，决定"按天"的分界线；修改时区会重算历史。
-- **只读分享链接**，不用交出 Key 就能展示某个站点的数据。
-- **数据保留。** 站点级或全局清理明细事件（每日汇总保留），支持手动清理和一键删除站点。
-- **小而私密。** 单个 SQLite 文件，不请求第三方，自动忽略爬虫。埋点脚本不设 Cookie，只在 `localStorage` 里保存一个随机的匿名 ID。
-- **中英双语界面**，支持浅色和深色。
+![增长驾驶舱](./docs/screenshots/cockpit-zh.png)
 
-| 报表 | 目标与漏斗 |
-| --- | --- |
-| ![报表](./docs/screenshots/report-zh.png) | ![目标与漏斗](./docs/screenshots/goals-zh.png) |
+| 多站点总览 | 站点报表与联动筛选 | 目标与转化漏斗 |
+| --- | --- | --- |
+| ![总览](./docs/screenshots/overview-zh.png) | ![报表](./docs/screenshots/report-zh.png) | ![目标与漏斗](./docs/screenshots/goals-zh.png) |
 
-## 快速开始（Docker）
+> 以上截图均基于脚本生成的模拟演示数据渲染。
+
+## 核心特性
+
+- **Agent 优先架构（MCP + OpenAPI）：** 界面上的每一张图表与管理操作均由 `/v1/*` 驱动，提供中英双语 OpenAPI 3.0（`/v1/openapi.json`），并内置 **35 个权限隔离的 MCP 工具**，同时支持远程 Streamable HTTP（`/v1/mcp`）与本地 `stdio`（`pnpm mcp`）。
+- **产品增长驾驶舱（`/cockpit`）：** 在同一视图汇总站内流量与外部增长渠道——App Store 下载/曝光（支持滞后窗口对齐）、GitHub Stars 与 7d 访客、中继节点去重 DAU，以及三端日级共振趋势图。
+- **全漏斗转化与留存热力图：** 支持步骤时间窗约束的多步有序漏斗与多维度拆解对比（`?groupBy=channel|utm_source|device|country|experiment`），以及去重 DAU/WAU/MAU 粘性与不受原始事件清理影响的 `D0`–`D30` 留存队列。
+- **多触点归因与零链接归因倍率：** 完整覆盖 `utm_source` / `medium` / `campaign` / `term` / `content`，支持 `session`、`first_touch`、`last_non_direct` 归因模型，内置**零链接归因倍率**（`(官网直达 + 自然搜索) / 社媒短链`），量化口碑搜名与主页 Bio 引流放大效应。
+- **A/B 增长实验与社群 VOC：** 记录多变体曝光、点击与转化，自动计算提升率与双比例 Z 检验显著性（`pValue`、`significant95`）；集中管理并检索来自 X、GitHub、社群等渠道的用户反馈（VOC）。
+- **跨设备账号登录 + 最小权限 API Key：** 支持单管理员账号密码跨电脑登录（服务端 `scrypt` 哈希、`HttpOnly` 会话 Cookie、CSRF 校验与多设备会话管理/踢出），同时保留 `collect` / `read` / `admin` 作用域 API Key 供脚本与 Agent 调用。
+- **极简部署与默认隐私：** 单个 SQLite 文件（WAL 模式），无第三方运行时请求；前端埋点不种 Cookie，服务端不存原始 IP 与原始 User-Agent，入库前自动剥离非 UTM 查询参数。
+- **中英双语与全端响应式：** 完整支持简体中文 / English 切换、浅色 / 深色主题（`@akairos/design`）及桌面与移动端视口自适应。
+
+---
+
+## 快速开始
+
+### Docker Compose（推荐）
 
 ```bash
 git clone https://github.com/k7airos/pulse.git && cd pulse
+
+# 可选：直接通过环境变量预置跨设备管理员账号（密码至少 12 位）
+export PULSE_ADMIN_USERNAME=admin
+export PULSE_ADMIN_PASSWORD='change-me-to-a-strong-password'
+
 docker compose up -d
-docker compose exec pulse cat /data/BOOTSTRAP_ADMIN_KEY.txt   # 管理员 Key
 ```
 
-打开 <http://127.0.0.1:4592>，粘贴 Key，点「创建站点」，把页面给出的代码片段放进你的网站：
+打开 <http://127.0.0.1:4592>，即可在任意电脑使用管理员账号密码登录。
 
-```html
-<script defer src="https://pulse.example.com/script.js"
-  data-website-id="ws_xxxxxxxx" data-auto-track="true"></script>
-```
+> **未设置 `PULSE_ADMIN_PASSWORD`？** 读取首次启动自动生成的初始引导 Key，在网页端完成一次性管理员账号初始化即可：
+> ```bash
+> docker compose exec pulse cat /data/BOOTSTRAP_ADMIN_KEY.txt
+> ```
 
-数据保存在 `pulse-data` 卷里。端口默认只绑定 `127.0.0.1`，正式使用请在前面放一个带 HTTPS 的反向代理，例如 Caddy：
+数据持久化在 `pulse-data` 卷中。容器默认仅监听本机回环 `127.0.0.1:4592`，生产环境请在前方配置带 HTTPS 的反向代理（如 Caddy 或 Nginx）：
 
-```
+```caddyfile
 pulse.example.com {
-	reverse_proxy 127.0.0.1:4592
+    reverse_proxy 127.0.0.1:4592
 }
 ```
 
-然后设置 `PULSE_TRUST_PROXY=1`（见下表），让限流按真实客户端 IP 计算。
+接入可信反向代理后，请设置环境变量 `PULSE_TRUST_PROXY=1`，以便限流与国家/地区解析读取真实客户端 IP。
 
-### 不用 Docker
+### 源码直接运行（Node.js 22+）
 
 ```bash
 pnpm install
@@ -59,54 +89,165 @@ pnpm build
 PULSE_DATA_DIR=./.data PORT=4592 node .output/server/index.mjs
 ```
 
-需要 Node 22+ 和 pnpm。`pnpm dev` 会在 4592 端口启动开发服务。
+---
 
-## 配置
+## 接入 AI Agent（MCP）
 
-| 变量 | 说明 |
-| --- | --- |
-| `PULSE_DATA_DIR` | SQLite 数据库目录（默认 `./.data`，Docker 里是 `/data`） |
-| `PULSE_BOOTSTRAP_ADMIN_KEY` | 首次启动使用的固定管理员 Key（至少 24 位）。不设置则自动生成并写入 `BOOTSTRAP_ADMIN_KEY.txt` |
-| `PULSE_TRUST_PROXY` | 前面有可信反向代理（会设置 `X-Forwarded-For` / `X-Real-IP`）时设为 `1`；直接暴露时保持 `0` |
-| `PULSE_ENFORCE_ORIGIN` | 设为 `0` 则不再校验浏览器上报的 `Origin` 是否属于站点登记的域名 |
-| `PULSE_RETENTION_DAYS` | 明细事件的默认保留天数（`0` 为永久）。每个站点可在设置里单独覆盖 |
-| `PORT` / `HOST` | 监听端口 / 地址（Docker 镜像里是 `3000` / `0.0.0.0`） |
+Pulse 内置基于 `@modelcontextprotocol/sdk` 的标准 MCP 服务，严格复用与 REST API 一致的 `read` / `collect` / `admin` 权限校验与单站点数据隔离。
 
-国家/地区优先读取 `CF-IPCountry`、`X-Vercel-IP-Country` 或 `X-Country-Code`，没有时使用内置的 IP 到国家对照表。
+### 方式一：远程 Streamable HTTP（`/v1/mcp`）
 
-## 埋点
+适用于 Claude Code、Cursor、Antigravity、Windsurf 等任意支持 HTTP MCP 的客户端：
 
-- **脚本标签：** `window.pulse.track('signup', { plan: 'pro' })` 发送自定义事件；加上 `data-do-not-track="true"` 会遵守浏览器的"请勿跟踪"设置。
-- **Nuxt：** [`@akairos/nuxt-pulse`](./packages/nuxt-pulse)（`pnpm add @akairos/nuxt-pulse`）提供自动页面浏览和 `trackPulseEvent`。
-- **服务端：** 用 `collect` 权限的 Key 调用 `POST /v1/collect` 或 `/v1/collect/batch`。
-
-## 30 秒看懂 API
-
-```bash
-export PULSE=http://127.0.0.1:4592 KEY=pk_live_…
-
-curl -s "$PULSE/v1/overview" -H "x-api-key: $KEY"                                  # 所有站点一览
-curl -s "$PULSE/v1/websites/$ID/report?days=7&compare=prev" -H "x-api-key: $KEY"   # 整页报表
-curl -s "$PULSE/v1/websites/$ID/breakdown?by=channel&days=30&device=mobile" -H "x-api-key: $KEY"
+```json
+{
+  "mcpServers": {
+    "pulse": {
+      "type": "http",
+      "url": "https://pulse.example.com/v1/mcp",
+      "headers": {
+        "Authorization": "Bearer pk_live_yourScopedApiKey"
+      }
+    }
+  }
+}
 ```
 
-详见 [docs/API.md](./docs/API.md) 和 [docs/AGENT.md](./docs/AGENT.md)。从 Umami 迁移请看 [docs/MIGRATE_FROM_UMAMI.md](./docs/MIGRATE_FROM_UMAMI.md)。
+### 方式二：本地 `stdio`（`pnpm mcp`）
+
+```json
+{
+  "mcpServers": {
+    "pulse": {
+      "command": "node",
+      "args": ["/absolute/path/to/pulse/server/mcp/stdio.ts"],
+      "env": {
+        "PULSE_DATA_DIR": "/absolute/path/to/pulse/.data",
+        "PULSE_MCP_API_KEY": "pk_live_yourScopedApiKey"
+      }
+    }
+  }
+}
+```
+
+| 工具分组 | 所需权限 | 数量 | 覆盖能力 |
+| --- | --- | --- | --- |
+| **流量与留存分析** | `read` | 12 | 多站点总览、站点全量报表、维度拆解、时间序列、留存队列、多触点归因、漏斗、目标、页面热度 |
+| **增长驾驶舱与 VOC** | `read` | 6 | 增长驾驶舱聚合、外部渠道与指标查询、实验列表与显著性结果、VOC 反馈检索 |
+| **数据与指标写入** | `collect` | 5 | 单条/批量埋点事件、外部渠道日指标与节点快照写入、实验变体数据录入、VOC 反馈提交 |
+| **站点与增长管理** | `admin` | 12 | 创建/修改/清理站点、管理目标/漏斗/分享链接/API Key、渠道连接器、CSV/JSON 导入、实验与 VOC 流转 |
+
+完整的 35 个工具清单与调用示例请参阅 [docs/AGENT.md](./docs/AGENT.md)。
+
+---
+
+## 埋点与外部渠道接入
+
+### 1. 网页脚本埋点（`< 5 KB`）
+
+```html
+<script defer src="https://pulse.example.com/script.js"
+  data-website-id="ws_xxxxxxxx"
+  data-auto-track="true"></script>
+```
+
+发送自定义事件（添加 `data-do-not-track="true"` 可遵循浏览器 DNT 设置）：
+
+```js
+window.pulse?.track('signup', { plan: 'pro', billing: 'annual' })
+```
+
+### 2. Nuxt 模块（`@akairos/nuxt-pulse`）
+
+```bash
+pnpm add @akairos/nuxt-pulse
+```
+
+自动追踪路由切换（基于 `sendBeacon` 免预检上报），自动导入 `trackPulseEvent` 与 `trackPulsePageview`。详见 [`packages/nuxt-pulse`](./packages/nuxt-pulse)。
+
+### 3. 外部渠道数据接入与 Webhook
+
+可通过 REST 接口、CSV/JSON 批量导入、`x-pulse-signature` HMAC-SHA256 签名 Webhook（`POST /v1/channels/webhook/:provider`）或驾驶舱右上角「外部接入」弹窗，将 App Store、GitHub、X 或中继节点指标汇入增长驾驶舱：
+
+```bash
+curl -s -X POST "https://pulse.example.com/v1/channels/ingest" \
+  -H "Authorization: Bearer $COLLECT_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "channel": "appstore",
+    "sourceKey": "acme-ios",
+    "lagDays": 2,
+    "day": "2026-11-30",
+    "metrics": { "downloads": 106, "impressions": 3621 }
+  }'
+```
+
+---
+
+## 30 秒上手 HTTP API
+
+```bash
+export PULSE="http://127.0.0.1:4592"
+export KEY="pk_live_…"
+
+# 全部站点概览与全局增长驾驶舱
+curl -s "$PULSE/v1/overview" -H "x-api-key: $KEY"
+curl -s "$PULSE/v1/cockpit?days=7" -H "x-api-key: $KEY"
+
+# 站点综合报表（支持环比对比与任意维度组合过滤）
+curl -s "$PULSE/v1/websites/$ID/report?days=7&compare=prev&device=mobile" -H "x-api-key: $KEY"
+
+# 留存队列、零链接归因倍率与按渠道拆解的漏斗转化
+curl -s "$PULSE/v1/websites/$ID/retention?range=30d" -H "x-api-key: $KEY"
+curl -s "$PULSE/v1/websites/$ID/attribution?days=14&model=first_touch" -H "x-api-key: $KEY"
+curl -s "$PULSE/v1/websites/$ID/funnels/$FUNNEL_ID?days=30&groupBy=channel" -H "x-api-key: $KEY"
+```
+
+启动实例后可直接访问 `/docs` 查看交互式接口文档，完整路由表见 [docs/API.md](./docs/API.md)。
+
+---
+
+## 环境变量配置
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `PULSE_DATA_DIR` | `./.data`（Docker 内为 `/data`） | SQLite 数据库及 WAL 文件存储目录 |
+| `PULSE_ADMIN_USERNAME` | `admin` | 配合 `PULSE_ADMIN_PASSWORD` 首次启动预置的管理员用户名 |
+| `PULSE_ADMIN_PASSWORD` | — | 首次启动预置跨设备管理员密码（至少 12 位） |
+| `PULSE_ADMIN_EMAIL` | — | 可选的管理员邮箱 |
+| `PULSE_BOOTSTRAP_ADMIN_KEY` | 自动生成 | 固定初始全局管理员 API Key（至少 24 位）；未设置时生成并写入 `BOOTSTRAP_ADMIN_KEY.txt` |
+| `PULSE_ALLOW_OPEN_SETUP` | `0` | 设为 `1` 时，在尚无管理员账号时允许免 Bootstrap Key 调用 `/v1/auth/setup` |
+| `PULSE_SESSION_TTL_DAYS` | `30` | 浏览器登录会话有效期天数（`1`–`365`） |
+| `PULSE_COOKIE_SECURE` | 自动识别 HTTPS | 显式设为 `1` 或 `0` 可强制开启或关闭会话 Cookie 的 `Secure` 属性 |
+| `PULSE_TRUST_PROXY` | `0` | 前置可信反向代理时设为 `1`（启用 `X-Forwarded-For` / `X-Forwarded-Proto` / CDN 国家头读取） |
+| `PULSE_ENFORCE_ORIGIN` | `1` | 设为 `0` 可关闭浏览器匿名埋点上报对站点登记域名 `Origin` 的校验 |
+| `PULSE_WEBHOOK_ENC_KEY` | 自动生成 | 用于加密存储外部渠道 Webhook 密钥的主密钥（至少 16 位） |
+| `PULSE_RETENTION_DAYS` | `0`（永久保留） | 原始事件明细默认保留天数（每日汇总与留存队列长期保留；可在站点设置中单独覆盖） |
+| `PULSE_MCP_API_KEY` | — | 本地 `stdio` MCP 模式（`pnpm mcp`）使用的 API Key |
+| `PORT` / `HOST` | `4592`（Docker 内为 `3000`） | 服务监听端口与绑定地址 |
+
+---
 
 ## 隐私与安全
 
-- 浏览器上报只接受站点登记域名的来源；请求大小、时间范围和筛选条件都经过校验；有限流和暴力破解锁定。
-- 只保存派生值：不存 IP、不存原始 User-Agent，页面路径不含查询参数。埋点用 `localStorage` 里的随机匿名 ID，不用 Cookie。
-- 报告漏洞请看 [SECURITY.md](./SECURITY.md)；另有 [0.2.0 安全审计](./docs/SECURITY-AUDIT-2026-10-26.md)。
+- **默认最小化采集：** 埋点脚本不使用 Cookie，不持久化客户端 IP 与原始 User-Agent，自动过滤爬虫流量，并在入库前剥离页面 URL 中的非 UTM 查询参数。
+- **适度而严密的纵深防御：** 绑定站点域名的 `Origin` 校验（拒绝 `Origin: null` 绕过）、流式请求体体积熔断（超限提前返回 `413`）、`scrypt` 密码哈希、`HttpOnly; SameSite=Lax` 会话与常量时间 CSRF 校验、代理感知限流与暴力枚举锁定、CSV 原型污染防护——同时保持合法浏览器免密埋点与公开分享页零阻碍可用。
+- 安全漏洞上报与运维加固清单请参阅 [SECURITY.md](./SECURITY.md)。
 
-## 开发
+---
+
+## 本地开发与测试
 
 ```bash
 pnpm install
-pnpm dev                                            # http://localhost:4592
-node scripts/seed-demo.mjs http://127.0.0.1:4592 <admin-key>   # 生成演示数据
+pnpm dev                                                        # 启动开发服务 http://localhost:4592
+pnpm typecheck                                                  # Nuxt + Vue 严格类型检查
+pnpm test                                                       # 运行单元、接口与安全回归测试（Vitest）
+pnpm exec vitest run --config tests/e2e/vitest.e2e.config.ts    # 运行全量 4 层黑盒 E2E 与 Chromium UI 测试
+node scripts/seed-demo.mjs http://127.0.0.1:4592 <admin-key>    # 注入模拟演示流量
 ```
 
-技术栈：Nuxt 4、Nuxt UI、better-sqlite3、Drizzle（表结构）、Zod。界面使用 [`@akairos/design`](https://www.npmjs.com/package/@akairos/design) 的设计令牌。
+技术栈：Nuxt 4、Nitro、Nuxt UI、[`@akairos/design`](https://www.npmjs.com/package/@akairos/design)、`better-sqlite3`、Drizzle ORM、Zod、`@modelcontextprotocol/sdk`。
 
 ## 许可证
 

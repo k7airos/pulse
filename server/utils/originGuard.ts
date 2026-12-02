@@ -35,8 +35,10 @@ export function originMatchesDomain(domainSpec: string, origin: string) {
 export function assertOriginAllowed(event: H3Event, domain: string | null) {
   if (!domain || process.env.PULSE_ENFORCE_ORIGIN === '0')
     return
-  const origin = getRequestHeader(event, 'origin')
-  const from = origin && origin !== 'null' ? origin : getRequestHeader(event, 'referer')
+  const rawOrigin = getRequestHeader(event, 'origin')?.trim()
+  if (rawOrigin?.toLowerCase() === 'null')
+    throw createError({ statusCode: 403, statusMessage: 'Origin not allowed for this website' })
+  const from = rawOrigin || getRequestHeader(event, 'referer')
   if (!from)
     return // curl / server-side callers
   if (!originMatchesDomain(domain, from))

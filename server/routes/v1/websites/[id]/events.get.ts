@@ -13,6 +13,10 @@ export default defineEventHandler(async (event) => {
 
   const q = getQuery(event)
   const { startAt, endAt } = rangeParams(q)
+  if (q.name !== undefined && typeof q.name !== 'string')
+    throw createError({ statusCode: 400, statusMessage: 'name query parameter must be a single string' })
+  if (q.pathPrefix !== undefined && typeof q.pathPrefix !== 'string')
+    throw createError({ statusCode: 400, statusMessage: 'pathPrefix query parameter must be a single string' })
   const name = typeof q.name === 'string' ? q.name.slice(0, 128) : undefined
   const pathPrefix = typeof q.pathPrefix === 'string' ? q.pathPrefix.slice(0, 512) : undefined
   const limit = intParam(q.limit, 50, 1, 200)

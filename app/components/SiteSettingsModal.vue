@@ -168,7 +168,7 @@ async function removeSite() {
 </script>
 
 <template>
-  <UModal v-model:open="open" :title="$t('settings.title')" :description="site.name">
+  <UModal v-model:open="open" :title="$t('settings.title')" :description="site.name" :ui="{ wrapper: 'min-w-0', description: 'break-all' }">
     <template #body>
       <div class="space-y-5">
         <section class="space-y-3">
@@ -194,8 +194,8 @@ async function removeSite() {
             </USelectMenu>
           </UFormField>
           <UFormField :label="$t('settings.retention')" :hint="$t('settings.retentionHint')">
-            <div class="flex gap-2">
-              <USelect v-model="retention" :items="retentionItems" class="w-56" />
+            <div class="flex flex-wrap gap-2">
+              <USelect v-model="retention" :items="retentionItems" class="min-w-0 flex-1" />
               <UButton
                 variant="outline"
                 :color="pruneArmed ? 'error' : 'neutral'"
@@ -231,7 +231,7 @@ async function removeSite() {
           <h3 class="text-xs font-semibold text-[var(--pulse-down)]">
             {{ $t('settings.danger') }}
           </h3>
-          <p class="text-xs text-muted">
+          <p class="break-all text-xs text-muted">
             {{ $t('settings.deleteHint', { name: site.name }) }}
           </p>
           <div class="flex gap-2">

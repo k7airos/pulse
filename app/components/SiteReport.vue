@@ -45,6 +45,7 @@ const filters = ref<Record<string, string>>({})
 
 const report = ref<Report | null>(null)
 const funnels = ref<FunnelRow[]>([])
+const funnelGroupBy = ref('')
 const loading = ref(false)
 const failure = ref('')
 const version = ref(0)
@@ -66,8 +67,8 @@ const compareItems = computed(() => [
 
 const rangeQuery = computed<Record<string, string | number>>(() => {
   if (period.value === 'custom')
-    return { startDay: customFrom.value, endDay: customTo.value }
-  return { days: Number(period.value.slice(1)) }
+    return { startDay: customFrom.value, endDay: customTo.value } as Record<string, string | number>
+  return { days: Number(period.value.slice(1)) } as Record<string, string | number>
 })
 const customReady = computed(() => period.value !== 'custom' || (!!customFrom.value && !!customTo.value && customFrom.value <= customTo.value))
 const baseQuery = computed(() => ({ ...rangeQuery.value, ...filters.value }))
@@ -85,7 +86,7 @@ function qs(q: Record<string, string | number | undefined>) {
 /** Same JSON from either an API key (admin) or a share link (public). */
 function get<T>(path: string, q: Record<string, string | number | undefined>): Promise<T> {
   if (props.mode === 'share')
-    return $fetch<T>(`/v1/share/${props.shareId}${path}${qs(q)}`)
+    return ($fetch as (url: string) => Promise<T>)(`/v1/share/${props.shareId}${path}${qs(q)}`)
   return api<T>(`/v1/websites/${props.siteId}${path}${qs(q)}`)
 }
 
@@ -118,7 +119,11 @@ async function load() {
 
 async function loadFunnels(mine: number) {
   try {
-    const f = await get<{ funnels: FunnelRow[] }>('/funnels', baseQuery.value)
+    const q = {
+      ...baseQuery.value,
+      ...(funnelGroupBy.value ? { groupBy: funnelGroupBy.value } : {}),
+    }
+    const f = await get<{ funnels: FunnelRow[] }>('/funnels', q)
     if (mine === seq)
       funnels.value = f.funnels
   }
@@ -146,10 +151,11 @@ function removeFilter(k: string) {
 const filterChips = computed(() => Object.entries(filters.value).map(([k, v]) => ({ key: k, label: `${dimLabel(k)}: ${valueLabel(k, v)}` })))
 
 watch([period, customFrom, customTo, compare, filters], () => void load(), { deep: true })
+watch(funnelGroupBy, () => void loadFunnels(seq))
 onMounted(() => void load())
 
 // ——— 目标 / 漏斗（仅管理端可写）———
-async function mutate(path: string, method: 'POST' | 'DELETE', body?: unknown) {
+async function mutate(path: string, method: 'POST' | 'PATCH' | 'DELETE', body?: unknown) {
   try {
     await api(`/v1/websites/${props.siteId}${path}`, { method, body: body as Record<string, unknown> })
     await load()
@@ -232,12 +238,12 @@ defineExpose({ reload: load })
       <!-- KPI + 趋势 -->
       <section class="overflow-hidden rounded-lg border border-default bg-default" :class="loading ? 'opacity-70 transition-opacity' : ''">
         <div class="grid grid-cols-3 divide-x divide-default border-b border-default">
-          <div v-for="k in kpis" :key="k.key" class="px-3 py-2">
-            <div class="flex items-center justify-between gap-2 text-[11px] font-medium text-muted">
+          <div v-for="k in kpis" :key="k.key" class="min-w-0 px-3 py-2">
+            <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] font-medium text-muted">
               {{ k.label }}
               <DeltaChip v-if="report.compare" :change="k.change" />
             </div>
-            <div class="flex items-baseline gap-2">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span class="num text-xl font-semibold leading-7 text-highlighted">{{ formatNum(k.value) }}</span>
               <span v-if="report.compare" class="num text-[11px] text-muted">{{ formatNum(k.prev) }}</span>
             </div>
@@ -269,7 +275,7 @@ defineExpose({ reload: load })
           @pick="pick"
         />
         <BreakdownCard
-          :tabs="['referrer', 'channel', 'utm_source', 'utm_medium', 'utm_campaign']"
+          :tabs="['referrer', 'channel', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']"
           :seed="report.panels"
           :load="loadBreakdown"
           :version="version"
@@ -305,7 +311,10 @@ defineExpose({ reload: load })
         <FunnelsPanel
           :funnels="funnels"
           :readonly="readonly"
+          :group-by="funnelGroupBy"
+          @update:group-by="v => (funnelGroupBy = v)"
           @create="f => mutate('/funnels', 'POST', f)"
+          @update="(id, f) => mutate(`/funnels/${id}`, 'PATCH', f)"
           @remove="id => mutate(`/funnels/${id}`, 'DELETE')"
         />
       </div>

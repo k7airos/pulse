@@ -1,18 +1,32 @@
 # Changelog
 
-## Unreleased — open-source preparation
+## 0.3.0 — 2026-12-02
 
-- MIT `LICENSE`, `SECURITY.md`, English and Chinese READMEs with screenshots.
-- `Dockerfile`, `compose.yaml` and `.dockerignore` for self-hosting (non-root, volume at `/data`, healthcheck).
-- `scripts/seed-demo.mjs` generates demo traffic for trying the UI.
-- Removed server-specific deploy files (pm2 config, SSH deploy script, deploy env example); example hostnames are now `example.com`.
-- Icons never fall back to a third-party API at runtime.
-- The Nuxt module moved from `modules/nuxt-pulse` to `packages/nuxt-pulse` and is published to npm as `@akairos/nuxt-pulse`, so sites install it instead of copying the folder.
+### Added
+- **Cross-device admin login & session management:** Single-owner password authentication (`scrypt`) with server-backed sessions (`HttpOnly` cookie + CSRF token), multi-device session listing/revocation, password rotation, env-based seeding (`PULSE_ADMIN_USERNAME` / `PULSE_ADMIN_PASSWORD`), and automatic cleanup of legacy `localStorage` keys. Scoped API keys (`collect`, `read`, `admin`) remain first-class for scripts and agents.
+- **Growth Cockpit (`/cockpit` & `/v1/cockpit`):** Unified product growth dashboard combining web traffic with external channel metrics — node/relay status bar, 2×2 growth KPI cards (App Store downloads & impressions with lag window, GitHub stars & 7d visitors, Zero-Link attribution multiplier, Relay deduplicated DAU), dual-axis & three-end daily resonance charts, experiments, and VOC summary.
+- **Cohort retention & stickiness (`/v1/websites/:id/retention`):** Deduplicated DAU / WAU / MAU, stickiness ratio, and prune-safe `D0`–`D30` visitor cohort retention heatmaps.
+- **Multi-touch & Zero-Link attribution (`/v1/websites/:id/attribution`):** Full UTM support (`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`), `session` / `first_touch` / `last_non_direct` attribution models, and Zero-Link organic amplification multiplier (`(Direct + Organic Search) / Social Short-Link` & GitHub 14d referrer mode).
+- **Segmented funnels:** Funnel editing (`PATCH /v1/websites/:id/funnels/:funnelId`), step-0 repeat window reset fix, and dimension breakdown (`?groupBy=channel|utm_source|device|country|experiment`).
+- **A/B & social experiments (`/v1/experiments/*`):** Variant exposure/click/conversion tracking, lift calculation, and two-proportion Z-test statistical significance (`pValue`, `significant95`).
+- **Community & VOC feedback (`/v1/voc/*`):** Single/batch feedback ingestion, sentiment/category/status triage, search, and rollups.
+- **External channel ingestion (`/v1/channels/*`):** Standardized connectors, idempotent daily & snapshot ingestion, JSON/CSV bulk import, and HMAC-SHA256 signed webhooks (`x-pulse-signature`) for App Store, GitHub, X, relay nodes, and custom sources.
+- **Agent-first MCP server (`/v1/mcp` & `pnpm mcp`):** Built-in Model Context Protocol server powered by `@modelcontextprotocol/sdk` over both Streamable HTTP (`/v1/mcp`) and local `stdio` (`server/mcp/stdio.ts`), exposing 35 scope-guarded tools across analytics, growth, ingestion, and administration.
+- **Complete bilingual OpenAPI 3.0.3 spec:** `/v1/openapi.json?lang=en|zh` covers all auth, analytics, growth, channel, experiment, VOC, share, and MCP endpoints.
+- **Automated verification suite:** 80 unit/API/security tests (`vitest`) and 105 opaque-box E2E tests (including Playwright Chromium UI & live MCP transport checks).
+
+### Security
+- Streaming body-size enforcement in `readJsonBody()` to abort oversized chunked requests early (`413`).
+- Explicit `Origin: null` rejection in `originGuard` and CORS middleware; brute-force rate limiting on `/v1/collect` and `/v1/collect/batch` invalid keys.
+- Stripped non-UTM query parameters from stored `events.url` to prevent accidental token/PII persistence.
+- Trusted-proxy gating (`PULSE_TRUST_PROXY=1`) for both client IP extraction (`X-Forwarded-For` priority) and CDN GeoIP headers, with bounded FIFO rate-limit buckets.
+- Prevented revoked bootstrap keys from resurrecting on `GET /v1/health`, redacted `shareId` for `read`-only keys, hardened CSP headers and `.dockerignore`, and rejected prototype-pollution CSV headers.
 
 ## 0.2.1 — 2026-10-27
 
 ### Changed
-- New site icon: the same Pulse mark as the app header (favicon.svg, favicon.ico, apple-touch-icon) and a theme color.
+- The Nuxt module moved to `packages/nuxt-pulse` and is published to npm as `@akairos/nuxt-pulse`.
+- New site icon: the same Pulse mark as the app header (`favicon.svg`, `favicon.ico`, `apple-touch-icon`) and a theme color.
 - Version number now comes from `package.json` (health endpoint, OpenAPI document).
 
 ### Fixed (language coverage)
@@ -40,16 +54,4 @@
 - Fixed missing website checks when revoking keys and creating websites with a site-bound admin key.
 - Real Origin/Referer check against the registered domain; request-size limits; strict input validation; clamped limits and ranges.
 - Trusted-proxy aware rate limiting, brute-force lockout, security headers, hardened bootstrap key handling, deploy script guards.
-- Dependency updates (71 → 3 advisories, none in the runtime path). See `docs/SECURITY-AUDIT-2026-10-26.md`.
-
-### Changed
-- Visitors are now true distinct counts over a range (previously the sum of daily uniques).
-- `path` is stored without query string/hash; `url` without hash; `referrer` without query/hash.
-- Anonymous browser requests can no longer set the event timestamp.
-- SPA tracker reports the previous page as referrer after the first pageview.
-- `GET /v1/health` no longer returns the data directory.
-
-### Upgrade notes
-- The database migrates in place on first start (additive columns, backfill of existing events). Take a backup first.
-- Behind a reverse proxy set `PULSE_TRUST_PROXY=1`, otherwise all clients share one rate-limit bucket.
-- Builds with pnpm 10 need `onlyBuiltDependencies` (provided in `pnpm-workspace.yaml`).
+- Dependency updates. See `docs/SECURITY-AUDIT-2026-10-26.md`.

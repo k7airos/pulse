@@ -65,8 +65,8 @@ export function parseUA(ua: string | undefined): Env {
   return { browser, os, device }
 }
 
-const SEARCH = /(^|\.)(google|bing|baidu|sogou|so|yahoo|duckduckgo|yandex|ecosia|naver|sm|startpage|brave|search)\.[a-z.]+$|^search\.|^(www\.)?so\.com$|^m\.sm\.cn$/i
-const SOCIAL = /(^|\.)(twitter|t|x|facebook|fb|instagram|linkedin|lnkd|weibo|t\.cn|zhihu|xiaohongshu|xhslink|douban|reddit|youtube|youtu|tiktok|douyin|bilibili|b23|weixin|wechat|qq|telegram|t\.me|discord|pinterest|medium|v2ex|juejin|jike|okjike|threads|bsky)\.[a-z.]+$|^mp\.weixin\.qq\.com$|^t\.co$|^lnkd\.in$|^t\.me$|^b23\.tv$/i
+export const SEARCH = /(^|\.)(google|bing|baidu|sogou|so|yahoo|duckduckgo|yandex|ecosia|naver|sm|startpage|brave|search)\.[a-z.]+$|^search\.|^(www\.)?so\.com$|^m\.sm\.cn$/i
+export const SOCIAL = /(^|\.)(twitter|t|x|facebook|fb|instagram|linkedin|lnkd|weibo|t\.cn|zhihu|xiaohongshu|xhslink|douban|reddit|youtube|youtu|tiktok|douyin|bilibili|b23|weixin|wechat|qq|telegram|t\.me|discord|pinterest|medium|v2ex|juejin|jike|okjike|threads|bsky)\.[a-z.]+$|^mp\.weixin\.qq\.com$|^t\.co$|^lnkd\.in$|^t\.me$|^b23\.tv$/i
 
 export function hostOf(ref: string | null | undefined) {
   if (!ref)
@@ -139,11 +139,13 @@ export function classifyChannel(utm: Utm, refHost: string): Channel {
   return 'direct'
 }
 
-/** Country from a trusted proxy/CDN header, falling back to the bundled IP→country table. */
+/** Country from a trusted proxy/CDN header (when PULSE_TRUST_PROXY=1), falling back to the bundled IP→country table. */
 export function countryOf(headers: Record<string, string | undefined>, ip: string): string | null {
-  const h = (headers['cf-ipcountry'] || headers['x-vercel-ip-country'] || headers['x-country-code'] || '').trim().toUpperCase()
-  if (/^[A-Z]{2}$/.test(h) && h !== 'XX' && h !== 'T1')
-    return h
+  if (process.env.PULSE_TRUST_PROXY === '1' || process.env.PULSE_TRUST_PROXY === 'true') {
+    const h = (headers['cf-ipcountry'] || headers['x-vercel-ip-country'] || headers['x-country-code'] || '').trim().toUpperCase()
+    if (/^[A-Z]{2}$/.test(h) && h !== 'XX' && h !== 'T1')
+      return h
+  }
   if (!ip || ip === 'unknown')
     return null
   try {

@@ -45,7 +45,7 @@ const maxRate = computed(() => Math.max(...props.goals.map(g => g.rate), 0.0001)
 </script>
 
 <template>
-  <section class="rounded-lg border border-default bg-default">
+  <section class="min-w-0 rounded-lg border border-default bg-default">
     <header class="flex items-center justify-between border-b border-default px-3 py-1.5">
       <h2 class="text-xs font-semibold text-highlighted">
         {{ $t('goals.title') }}
@@ -55,15 +55,15 @@ const maxRate = computed(() => Math.max(...props.goals.map(g => g.rate), 0.0001)
       </UButton>
     </header>
 
-    <form v-if="adding" class="grid gap-2 border-b border-default bg-elevated/50 p-3 sm:grid-cols-[1fr_8rem_1fr_auto]" @submit.prevent="submit">
-      <UInput v-model="name" size="sm" :placeholder="$t('goals.namePlaceholder')" :aria-label="$t('goals.name')" />
-      <USelect v-model="type" size="sm" :items="typeItems" :aria-label="$t('goals.type')" />
+    <form v-if="adding" class="grid gap-2 border-b border-default bg-elevated/50 p-3 sm:grid-cols-[minmax(0,1fr)_8rem_minmax(0,1fr)_auto]" @submit.prevent="submit">
+      <UInput v-model="name" size="sm" :placeholder="$t('goals.namePlaceholder')" :aria-label="$t('goals.name')" class="w-full min-w-0" />
+      <USelect v-model="type" size="sm" :items="typeItems" :aria-label="$t('goals.type')" class="w-full min-w-0" />
       <UInput
         v-model="value"
         size="sm"
         :placeholder="type === 'event' ? 'signup' : $t('goals.pathPlaceholder')"
         :aria-label="$t('goals.value')"
-        class="font-mono-tight"
+        class="font-mono-tight w-full min-w-0"
       />
       <UButton type="submit" size="sm" color="primary" :disabled="!valid">
         {{ $t('goals.save') }}
@@ -73,9 +73,9 @@ const maxRate = computed(() => Math.max(...props.goals.map(g => g.rate), 0.0001)
     <ul v-if="goals.length" class="divide-y divide-default">
       <li v-for="g in goals" :key="g.id" class="group relative px-3 py-2">
         <div class="flex items-baseline justify-between gap-3">
-          <div class="min-w-0">
-            <span class="text-[13px] font-medium text-highlighted">{{ g.name }}</span>
-            <span class="font-mono-tight ml-2 text-[11px] text-muted">{{ g.type === 'event' ? '⚡' : '↗' }} {{ g.value }}</span>
+          <div class="min-w-0 flex-1">
+            <span class="break-all text-[13px] font-medium text-highlighted">{{ g.name }}</span>
+            <span class="font-mono-tight ml-2 break-all text-[11px] text-muted">{{ g.type === 'event' ? '⚡' : '↗' }} {{ g.value }}</span>
           </div>
           <div class="flex shrink-0 items-baseline gap-3">
             <span class="num text-xs text-muted">{{ formatNum(g.visitors) }} {{ $t('metric.visitors') }}</span>

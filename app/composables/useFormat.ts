@@ -32,7 +32,7 @@ export function useFormat() {
   }
 
   function formatNum(n: number | undefined | null): string {
-    if (n === undefined || n === null)
+    if (n === undefined || n === null || !Number.isFinite(n))
       return t('delta.na')
     if (locale.value === 'zh-CN' && n >= 10000) {
       return `${(n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '')}${t('num.wan')}`
