@@ -12,7 +12,13 @@
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
-    "mcp": "node server/mcp/stdio.ts"
+    "test:e2e": "vitest run --config tests/e2e/vitest.e2e.config.ts",
+    "mcp": "node server/mcp/stdio.ts",
+    "changelog": "changelogen --output CHANGELOG.md -r $npm_package_version",
+    "release": "bumpp package.json --all --execute \"pnpm changelog\""
+  },
+  "changelog": {
+    "output": "CHANGELOG.md"
   },
   "dependencies": {
     "@akairos/design": "^1.0.0",
@@ -33,6 +39,8 @@
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^26.6.5",
+    "bumpp": "^12.3.0",
+    "changelogen": "^0.6.2",
     "h3": "1.15.11",
     "playwright-core": "^1.65.1",
     "typescript": "^5.9.3",

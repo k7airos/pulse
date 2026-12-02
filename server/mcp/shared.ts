@@ -9,8 +9,7 @@ import { resolveRange } from '../utils/siteRequest'
 import { parseFilters } from '../utils/store/filters'
 import { DAY_RE, isValidDay } from '../utils/tz'
 
-/** Matches package.json version without bare JSON import (Node 24 native ESM safe). */
-export const PULSE_MCP_VERSION = '0.3.0'
+export { PULSE_VERSION as PULSE_MCP_VERSION } from '../utils/version'
 
 export { DAY_RE }
 export const daySchema = z.string().refine(isValidDay, 'Expected valid YYYY-MM-DD calendar date')

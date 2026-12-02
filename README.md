@@ -4,6 +4,8 @@
   <p><strong>Self-hosted, Agent-first product analytics and growth platform — backed by a single SQLite file.</strong></p>
 
   <p>
+    <a href="https://github.com/k7airos/pulse/actions/workflows/ci.yml"><img src="https://github.com/k7airos/pulse/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/k7airos/pulse/releases"><img src="https://img.shields.io/github/v/release/k7airos/pulse?color=750EE4" alt="Release" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-750EE4.svg" alt="MIT License" /></a>
     <a href="https://www.npmjs.com/package/@akairos/nuxt-pulse"><img src="https://img.shields.io/npm/v/@akairos/nuxt-pulse?color=750EE4&label=%40akairos%2Fnuxt-pulse" alt="@akairos/nuxt-pulse on npm" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D22-339933.svg" alt="Node >= 22" />
@@ -243,7 +245,8 @@ pnpm install
 pnpm dev                                                        # http://localhost:4592
 pnpm typecheck                                                  # Nuxt + Vue strict typecheck
 pnpm test                                                       # Unit, API & security suite (Vitest)
-pnpm exec vitest run --config tests/e2e/vitest.e2e.config.ts    # Full 4-tier E2E + Chromium UI suite
+pnpm test:e2e                                                   # Full 4-tier E2E + Chromium UI suite
+pnpm release                                                    # Bump version, update CHANGELOG, commit & tag v*
 node scripts/seed-demo.mjs http://127.0.0.1:4592 <admin-key>    # Populate synthetic demo traffic
 ```
 

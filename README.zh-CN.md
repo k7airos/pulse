@@ -4,6 +4,8 @@
   <p><strong>自托管、Agent 优先的产品流量分析与增长营销平台 —— 仅依赖单个 SQLite 文件。</strong></p>
 
   <p>
+    <a href="https://github.com/k7airos/pulse/actions/workflows/ci.yml"><img src="https://github.com/k7airos/pulse/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/k7airos/pulse/releases"><img src="https://img.shields.io/github/v/release/k7airos/pulse?color=750EE4" alt="Release" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-750EE4.svg" alt="MIT License" /></a>
     <a href="https://www.npmjs.com/package/@akairos/nuxt-pulse"><img src="https://img.shields.io/npm/v/@akairos/nuxt-pulse?color=750EE4&label=%40akairos%2Fnuxt-pulse" alt="@akairos/nuxt-pulse on npm" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D22-339933.svg" alt="Node >= 22" />
@@ -243,7 +245,8 @@ pnpm install
 pnpm dev                                                        # 启动开发服务 http://localhost:4592
 pnpm typecheck                                                  # Nuxt + Vue 严格类型检查
 pnpm test                                                       # 运行单元、接口与安全回归测试（Vitest）
-pnpm exec vitest run --config tests/e2e/vitest.e2e.config.ts    # 运行全量 4 层黑盒 E2E 与 Chromium UI 测试
+pnpm test:e2e                                                   # 运行全量 4 层黑盒 E2E 与 Chromium UI 测试
+pnpm release                                                    # 交互式升版、更新 CHANGELOG、提交并打 v* Tag
 node scripts/seed-demo.mjs http://127.0.0.1:4592 <admin-key>    # 注入模拟演示流量
 ```
 
