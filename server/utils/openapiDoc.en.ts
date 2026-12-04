@@ -140,6 +140,13 @@ export const openApiEn: Record<string, string> = {
   '立即清理明细事件（admin）': 'Clean up raw events now (admin)',
   '删除早于 days 天的原始事件与访客明细；每日汇总保留。缺省使用站点保留天数（或 PULSE_RETENTION_DAYS）。':
     'Deletes raw events and visitor rows older than `days`; daily totals are kept. Defaults to the website retention (or PULSE_RETENTION_DAYS).',
+  '列出全局 Key（仅 prefix，全局 admin）': 'List global keys (prefix only, global admin)',
+  '需要全局 admin 权限。默认仅返回不绑定单站的全局 Key（websiteId 为 null）；传 scope=all 可列出全部 Key。':
+    'Requires global admin. Returns only unbound global keys (websiteId is null) by default; pass scope=all to list all keys.',
+  '筛选范围：global（仅全局，默认）或 all（全部）': 'Filter scope: global (global keys only, default) or all (all keys)',
+  '创建全局 Key（全局 admin）': 'Create a global key (global admin)',
+  '创建不绑定单站的全局 API Key（例如跨站只读 read Key 供 MCP 或脚本查询）。明文 key 仅在响应中返回一次。scopes: collect | read | admin':
+    'Create an unbound global API key (e.g. a cross-site read key for MCP or scripts). The plain key is returned only once in the response. scopes: collect | read | admin',
   '吊销 Key': 'Revoke a key',
 
   // Reports, Retention, Attribution, Goals, Funnels

@@ -1112,6 +1112,40 @@ function buildDocument(baseUrl: string) {
           responses: { 200: { description: 'OK' }, 400: { description: '无效的 groupBy 参数' }, 404: { description: '分享链接不存在' }, 429: { description: '请求过于频繁' } },
         },
       },
+      '/v1/keys': {
+        get: {
+          tags: ['Keys'],
+          summary: '列出全局 Key（仅 prefix，全局 admin）',
+          description: '需要全局 admin 权限。默认仅返回不绑定单站的全局 Key（websiteId 为 null）；传 scope=all 可列出全部 Key。',
+          parameters: [
+            { name: 'scope', in: 'query', schema: { type: 'string', enum: ['global', 'all'], default: 'global' }, description: '筛选范围：global（仅全局，默认）或 all（全部）' },
+          ],
+          responses: {
+            200: { description: 'OK' },
+            400: { description: '请求参数无效' },
+            403: { description: '权限不足' },
+          },
+        },
+        post: {
+          tags: ['Keys'],
+          summary: '创建全局 Key（全局 admin）',
+          description: '创建不绑定单站的全局 API Key（例如跨站只读 read Key 供 MCP 或脚本查询）。明文 key 仅在响应中返回一次。scopes: collect | read | admin',
+          security: cookieMutationSecurity,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                example: { name: 'global-mcp-read', scopes: ['read'] },
+              },
+            },
+          },
+          responses: {
+            200: { description: 'Created' },
+            400: { description: '请求参数无效' },
+            403: { description: '权限不足' },
+          },
+        },
+      },
       '/v1/keys/{id}': {
         delete: {
           tags: ['Keys'],

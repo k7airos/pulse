@@ -32,6 +32,8 @@ import expIndexGet from '../../server/routes/v1/experiments/index.get'
 import expIndexPost from '../../server/routes/v1/experiments/index.post'
 import healthGet from '../../server/routes/v1/health.get'
 import keysDelete from '../../server/routes/v1/keys/[id].delete'
+import keysIndexGet from '../../server/routes/v1/keys/index.get'
+import keysIndexPost from '../../server/routes/v1/keys/index.post'
 import openapiJsonGet from '../../server/routes/v1/openapi.json.get'
 import overviewGet from '../../server/routes/v1/overview.get'
 import shareBreakdownGet from '../../server/routes/v1/share/[shareId]/breakdown.get'
@@ -177,6 +179,8 @@ export async function startTestServer(): Promise<TestServer> {
   router.post('/v1/websites/:id/prune', sitePrunePost)
   router.post('/v1/websites/:id/share', siteSharePost)
   router.post('/v1/websites/:id/keys', siteKeysPost)
+  router.get('/v1/keys', keysIndexGet)
+  router.post('/v1/keys', keysIndexPost)
   router.delete('/v1/keys/:id', keysDelete)
   router.get('/v1/overview', overviewGet)
   router.get('/v1/openapi.json', openapiJsonGet)

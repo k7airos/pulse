@@ -85,6 +85,7 @@ All site query endpoints accept a range (`days=N`, `range=7d|30d`, `startDay`+`e
 | POST / PATCH / DELETE | `/v1/websites/:id/funnels` (`/:funnelId`) | admin | Create, update, or delete multi-step funnels |
 | POST / DELETE | `/v1/websites/:id/share` | admin | Create/rotate or disable read-only public share link |
 | POST | `/v1/websites/:id/prune` | admin | Prune raw events older than `days` (keeps daily aggregates & cohorts) |
+| GET / POST | `/v1/keys` | global admin | List (`?scope=global\|all`) or create global API keys (`websiteId: null`) |
 | GET / POST / DELETE | `/v1/websites/:id/keys`, `/v1/keys/:id` | admin | List, create, or revoke scoped API keys |
 | POST / GET / DELETE | `/v1/mcp` | read+ | Streamable HTTP Model Context Protocol endpoint (per-tool scope checks) |
 | GET | `/v1/share/:shareId/{report,breakdown,funnels}` | public | Public read-only share endpoints |

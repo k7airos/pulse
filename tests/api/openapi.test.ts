@@ -126,7 +126,7 @@ describe('F20: OpenAPI 3.0.3 Spec Parity & Translation', () => {
       const extraInDoc = [...docOps].filter(op => !expectedOps.has(op))
       expect(missingFromDoc).toEqual([])
       expect(extraInDoc).toEqual([])
-      expect(docOps.size).toBe(68)
+      expect(docOps.size).toBe(70)
     }
   })
 
