@@ -135,7 +135,7 @@ function pct(r: number) {
 
 <template>
   <section class="min-w-0 rounded-lg border border-default bg-default">
-    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-default px-3 py-1.5">
+    <header class="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-default px-3 py-1.5">
       <h2 class="text-xs font-semibold text-highlighted">
         {{ $t('funnels.title') }}
       </h2>
@@ -160,21 +160,25 @@ function pct(r: number) {
             {{ f.name }}
             <span class="ml-1 text-[11px] font-normal text-muted">· {{ $t('funnels.within', { n: f.windowMinutes >= 1440 ? `${f.windowMinutes / 1440} ${$t('funnels.days')}` : `${f.windowMinutes} ${$t('funnels.minutes')}` }) }}</span>
           </h3>
-          <div v-if="!readonly" class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+          <div v-if="!readonly" class="flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100">
             <UButton
               size="xs"
+              square
               variant="ghost"
               color="neutral"
               icon="i-lucide-pencil"
               :aria-label="$t('funnels.edit')"
+              :title="$t('funnels.edit')"
               @click="openEdit(f)"
             />
             <UButton
               size="xs"
+              square
               variant="ghost"
-              color="neutral"
+              color="error"
               icon="i-lucide-trash-2"
               :aria-label="$t('goals.remove')"
+              :title="$t('goals.remove')"
               @click="emit('remove', f.id)"
             />
           </div>
@@ -250,12 +254,14 @@ function pct(r: number) {
                 <USelect v-model="s.type" size="sm" :items="typeItems" class="w-full min-w-0" />
                 <UInput v-model="s.value" size="sm" :placeholder="s.type === 'event' ? 'signup' : $t('goals.pathPlaceholder')" class="font-mono-tight w-full min-w-0" />
                 <UButton
-                  size="xs"
+                  size="sm"
+                  square
                   variant="ghost"
                   color="neutral"
                   icon="i-lucide-x"
                   :disabled="steps.length <= 2"
                   :aria-label="$t('goals.remove')"
+                  :title="$t('goals.remove')"
                   @click="removeStep(i)"
                 />
               </div>

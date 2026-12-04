@@ -124,14 +124,16 @@ watch(() => [props.siteId, model.value, goalId.value, days.value, zlSource.value
         <USelect v-model="model" :items="modelOptions" size="xs" class="w-36" :aria-label="$t('attribution.model')" />
         <USelect v-model="goalId" :items="goalOptions" size="xs" class="w-40" :aria-label="$t('attribution.goal')" />
         <USelect v-model="zlSource" :items="sourceOptions" size="xs" class="w-32" :aria-label="$t('attribution.zeroLinkSource')" />
-        <USelect v-model="days" :items="dayOptions" size="xs" class="w-20" />
+        <USelect v-model="days" :items="dayOptions" size="xs" class="w-20" :aria-label="$t('cockpit.scopeLabel')" />
         <UButton
           size="xs"
+          square
           variant="outline"
           color="neutral"
           icon="i-lucide-refresh-cw"
           :loading="loading"
           :aria-label="$t('nav.refresh')"
+          :title="$t('nav.refresh')"
           @click="load()"
         />
       </div>

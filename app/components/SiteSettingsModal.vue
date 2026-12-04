@@ -218,9 +218,9 @@ async function removeSite() {
           </p>
           <div v-if="shareId" class="flex items-center gap-1.5">
             <UInput :model-value="shareUrl" readonly class="font-mono-tight min-w-0 flex-1" />
-            <UButton variant="outline" color="neutral" icon="i-lucide-copy" :aria-label="$t('docs.copy')" @click="copy(shareUrl)" />
-            <UButton variant="outline" color="neutral" icon="i-lucide-refresh-cw" :loading="busy === 'share'" :aria-label="$t('settings.shareRotate')" :title="$t('settings.shareRotate')" @click="createShare" />
-            <UButton variant="outline" color="error" icon="i-lucide-link-2-off" :loading="busy === 'share'" :aria-label="$t('settings.shareRevoke')" :title="$t('settings.shareRevoke')" @click="revokeShare" />
+            <UButton square variant="outline" color="neutral" icon="i-lucide-copy" :aria-label="$t('docs.copy')" :title="$t('docs.copy')" @click="copy(shareUrl)" />
+            <UButton square variant="outline" color="neutral" icon="i-lucide-refresh-cw" :loading="busy === 'share'" :aria-label="$t('settings.shareRotate')" :title="$t('settings.shareRotate')" @click="createShare" />
+            <UButton square variant="outline" color="error" icon="i-lucide-link-2-off" :loading="busy === 'share'" :aria-label="$t('settings.shareRevoke')" :title="$t('settings.shareRevoke')" @click="revokeShare" />
           </div>
           <UButton v-else variant="soft" color="neutral" icon="i-lucide-link" :loading="busy === 'share'" @click="createShare">
             {{ $t('settings.shareCreate') }}

@@ -9,7 +9,7 @@ const accountOpen = ref(false)
 
 <template>
   <header
-    class="sticky top-0 z-30 flex h-11 items-center gap-2 border-b border-default bg-default/95 px-3 backdrop-blur sm:px-4"
+    class="sticky top-0 z-30 flex h-12 items-center gap-2 border-b border-default bg-default/95 px-3 backdrop-blur sm:px-4"
   >
     <NuxtLink
       to="/"
@@ -26,7 +26,7 @@ const accountOpen = ref(false)
       <slot name="crumb" />
     </div>
 
-    <div class="flex shrink-0 items-center gap-0.5">
+    <div class="flex shrink-0 items-center gap-1">
       <slot name="actions" />
       <UButton
         v-if="!minimal && isLoggedIn"
@@ -35,6 +35,8 @@ const accountOpen = ref(false)
         color="neutral"
         icon="i-lucide-gauge"
         :aria-label="$t('nav.cockpit')"
+        :title="$t('nav.cockpit')"
+        class="w-8 px-0 sm:w-auto sm:px-2.5"
         :class="route.path === '/cockpit' ? 'bg-[var(--brand-wash)] text-[var(--brand)]' : ''"
       >
         <span class="hidden sm:inline">{{ $t('nav.cockpit') }}</span>
@@ -46,18 +48,22 @@ const accountOpen = ref(false)
         color="neutral"
         icon="i-lucide-book-open"
         :aria-label="$t('nav.docs')"
-        class="hidden sm:inline-flex"
+        :title="$t('nav.docs')"
+        class="hidden sm:inline-flex sm:w-8 sm:px-0 md:w-auto md:px-2.5"
+        :class="route.path === '/docs' ? 'bg-[var(--brand-wash)] text-[var(--brand)]' : ''"
       >
         <span class="hidden md:inline">{{ $t('nav.docs') }}</span>
       </UButton>
       <LocaleSwitcher />
-      <UColorModeButton variant="ghost" color="neutral" />
+      <UColorModeButton variant="ghost" color="neutral" square />
       <UButton
         v-if="showLogout && isLoggedIn"
         variant="ghost"
         color="neutral"
         icon="i-lucide-shield-check"
         :aria-label="$t('account.title')"
+        :title="$t('account.title')"
+        class="w-8 px-0 md:w-auto md:px-2.5"
         @click="accountOpen = true"
       >
         <span class="hidden max-w-28 truncate text-xs md:inline">{{ user?.username || $t('account.keySession') }}</span>
@@ -67,7 +73,9 @@ const accountOpen = ref(false)
         variant="ghost"
         color="neutral"
         icon="i-lucide-log-out"
+        square
         :aria-label="$t('nav.logout')"
+        :title="$t('nav.logout')"
         @click="emit('logout')"
       />
     </div>

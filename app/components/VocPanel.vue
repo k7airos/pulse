@@ -298,11 +298,20 @@ watch(
         class="min-w-44 flex-1"
         @keyup.enter="loadVoc()"
       />
-      <USelect v-model="filterSource" size="xs" :items="[allPrefix, ...sourceOptions]" class="w-28" />
-      <USelect v-model="filterSentiment" size="xs" :items="[allPrefix, ...sentimentOptions]" class="w-28" />
-      <USelect v-model="filterStatus" size="xs" :items="[allPrefix, ...statusOptions]" class="w-28" />
-      <USelect v-model="filterPriority" size="xs" :items="[allPrefix, ...priorityOptions]" class="w-28" />
-      <UButton size="xs" variant="outline" color="neutral" icon="i-lucide-refresh-cw" @click="loadVoc()" />
+      <USelect v-model="filterSource" size="xs" :items="[allPrefix, ...sourceOptions]" class="w-28" :aria-label="$t('voc.source')" />
+      <USelect v-model="filterSentiment" size="xs" :items="[allPrefix, ...sentimentOptions]" class="w-28" :aria-label="$t('voc.sentiment')" />
+      <USelect v-model="filterStatus" size="xs" :items="[allPrefix, ...statusOptions]" class="w-28" :aria-label="$t('voc.status')" />
+      <USelect v-model="filterPriority" size="xs" :items="[allPrefix, ...priorityOptions]" class="w-28" :aria-label="$t('voc.priority')" />
+      <UButton
+        size="xs"
+        square
+        variant="outline"
+        color="neutral"
+        icon="i-lucide-refresh-cw"
+        :aria-label="$t('nav.refresh')"
+        :title="$t('nav.refresh')"
+        @click="loadVoc()"
+      />
     </div>
 
     <UAlert v-if="localError" color="error" variant="subtle" :title="localError" />
@@ -362,6 +371,7 @@ watch(
               :items="statusOptions"
               size="xs"
               class="w-28"
+              :aria-label="$t('voc.status')"
               @update:model-value="v => triage(item, { status: v as VocItemRecord['status'] })"
             />
             <USelect
@@ -369,14 +379,17 @@ watch(
               :items="priorityOptions"
               size="xs"
               class="w-24"
+              :aria-label="$t('voc.priority')"
               @update:model-value="v => triage(item, { priority: v as VocItemRecord['priority'] })"
             />
             <UButton
               size="xs"
+              square
               variant="ghost"
               color="error"
               icon="i-lucide-trash-2"
               :aria-label="$t('goals.remove')"
+              :title="$t('goals.remove')"
               @click="removeVoc(item.id)"
             />
           </div>

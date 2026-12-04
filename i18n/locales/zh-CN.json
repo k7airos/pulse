@@ -64,6 +64,7 @@
   },
   "account": {
     "title": "账号与会话",
+    "tabAccount": "账号与会话",
     "profile": "当前身份",
     "keySession": "API Key 会话",
     "changePassword": "修改密码",
@@ -641,5 +642,27 @@
     "dataLabel": "数据内容（含 day 列或 JSON 数组）",
     "submit": "提交导入",
     "success": "已写入 {count} 条外部渠道数据"
+  },
+  "globalKeys": {
+    "title": "全局 API 密钥",
+    "button": "全局密钥",
+    "tabTitle": "全局密钥",
+    "description": "跨所有站点生效的密钥，适合 MCP 客户端与自动化脚本",
+    "hint": "仅用于跨站查询时建议只勾选 read 权限；明文密钥仅在创建时显示一次。",
+    "nameLabel": "密钥名称",
+    "namePlaceholder": "例如 global-mcp-read",
+    "scopesLabel": "权限作用域",
+    "scopeRead": "read（只读查询，推荐 MCP）",
+    "scopeCollect": "collect（数据上报）",
+    "scopeAdmin": "admin（全局管理）",
+    "adminWarning": "admin 密钥可执行建站、删站、清理数据和管理密钥等高危操作，请谨慎保管。",
+    "create": "创建密钥",
+    "created": "全局密钥已创建",
+    "copyMcp": "复制 MCP 配置",
+    "mcpCopied": "已复制 MCP 配置 JSON",
+    "mcpSnippetLabel": "Streamable HTTP MCP 配置示例",
+    "empty": "暂无全局 API 密钥",
+    "dismiss": "我已保存",
+    "needScope": "请至少选择一个权限作用域"
   }
 }

@@ -202,7 +202,7 @@ useSeoMeta({
             </h1>
             <button
               type="button"
-              class="font-mono-tight flex max-w-full items-center gap-1 truncate text-[11px] text-muted hover:text-highlighted"
+              class="font-mono-tight flex max-w-full cursor-pointer items-center gap-1 truncate rounded text-[11px] text-muted hover:text-highlighted focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
               :title="$t('docs.copy')"
               @click="copy(website.publicId)"
             >
@@ -221,10 +221,20 @@ useSeoMeta({
             >
               {{ $t('ingest.trigger') }}
             </UButton>
-            <UButton v-if="website.shareId" variant="ghost" color="neutral" icon="i-lucide-link" :to="`/share/${website.shareId}`" target="_blank">
+            <UButton
+              v-if="website.shareId"
+              size="sm"
+              variant="ghost"
+              color="neutral"
+              icon="i-lucide-link"
+              :to="`/share/${website.shareId}`"
+              target="_blank"
+              :aria-label="$t('settings.shared')"
+              :title="$t('settings.shared')"
+            >
               <span class="hidden sm:inline">{{ $t('settings.shared') }}</span>
             </UButton>
-            <UButton v-if="canAdmin" variant="outline" color="neutral" icon="i-lucide-settings" @click="settingsOpen = true">
+            <UButton v-if="canAdmin" size="sm" variant="outline" color="neutral" icon="i-lucide-settings" @click="settingsOpen = true">
               {{ $t('settings.open') }}
             </UButton>
           </div>
@@ -243,7 +253,7 @@ useSeoMeta({
             ] as const)"
             :key="tab.key"
             type="button"
-            class="shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors"
+            class="shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--family-focus)]"
             :class="siteTab === tab.key ? 'border-[var(--brand)] text-[var(--brand)] font-semibold' : 'border-transparent text-muted hover:text-highlighted'"
             @click="siteTab = tab.key"
           >
@@ -257,7 +267,7 @@ useSeoMeta({
           <!-- 接入与密钥 -->
         <div class="grid items-start gap-3 lg:grid-cols-5">
           <section class="min-w-0 rounded-lg border border-default bg-default lg:col-span-2">
-            <header class="flex items-center justify-between border-b border-default px-3 py-1.5">
+            <header class="flex min-h-10 items-center justify-between border-b border-default px-3 py-1.5">
               <h2 class="text-xs font-semibold text-highlighted">
                 {{ $t('site.embed') }}
               </h2>
@@ -269,7 +279,7 @@ useSeoMeta({
           </section>
 
           <section v-if="!keysDenied" class="min-w-0 rounded-lg border border-default bg-default lg:col-span-3">
-            <header class="flex flex-wrap items-center justify-between gap-2 border-b border-default px-3 py-1.5">
+            <header class="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-default px-3 py-1.5">
               <h2 class="text-xs font-semibold text-highlighted">
                 {{ $t('site.apiKeys') }}
               </h2>
@@ -293,7 +303,16 @@ useSeoMeta({
                 </div>
                 <code class="font-mono-tight block break-all text-[11px]">{{ newKeyFlash }}</code>
               </div>
-              <UButton size="xs" variant="soft" color="neutral" icon="i-lucide-copy" @click="copy(newKeyFlash)" />
+              <UButton
+                size="xs"
+                square
+                variant="soft"
+                color="neutral"
+                icon="i-lucide-copy"
+                :aria-label="$t('docs.copy')"
+                :title="$t('docs.copy')"
+                @click="copy(newKeyFlash)"
+              />
             </div>
 
             <div class="overflow-x-auto">
@@ -319,14 +338,25 @@ useSeoMeta({
                         {{ k.keyPrefix }}…
                       </div>
                     </td>
-                    <td class="font-mono-tight text-[11px]">
-                      {{ k.scopes }}
+                    <td>
+                      <div class="flex flex-wrap items-center gap-1">
+                        <UBadge
+                          v-for="scope in k.scopes.split(',').map(s => s.trim()).filter(Boolean)"
+                          :key="scope"
+                          size="xs"
+                          variant="subtle"
+                          color="neutral"
+                          class="font-mono-tight"
+                        >
+                          {{ scope }}
+                        </UBadge>
+                      </div>
                     </td>
                     <td class="num hidden text-[11px] text-muted sm:table-cell">
                       {{ fmtTime(k.lastUsedAt) }}
                     </td>
                     <td>
-                      <UBadge size="sm" variant="subtle" :color="k.revokedAt ? 'neutral' : 'success'">
+                      <UBadge size="xs" variant="subtle" :color="k.revokedAt ? 'neutral' : 'success'">
                         {{ k.revokedAt ? $t('site.statusRevoked') : $t('site.active') }}
                       </UBadge>
                     </td>

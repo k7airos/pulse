@@ -239,7 +239,7 @@ defineExpose({ reload: load })
 <template>
   <div class="space-y-3">
     <!-- Top Header & Live Status Strip -->
-    <section class="rounded-xl border border-default bg-default p-3 sm:p-4">
+    <section class="rounded-lg border border-default bg-default p-3 sm:p-4">
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="min-w-0 flex-1 space-y-1.5">
           <div class="flex min-w-0 flex-wrap items-center gap-2">
@@ -297,11 +297,13 @@ defineExpose({ reload: load })
           <USelect v-model="days" :items="dayOptions" size="xs" class="w-20" :aria-label="$t('cockpit.scopeLabel')" />
           <UButton
             size="xs"
+            square
             variant="outline"
             color="neutral"
             icon="i-lucide-refresh-cw"
             :loading="loading"
             :aria-label="$t('nav.refresh')"
+            :title="$t('nav.refresh')"
             @click="load()"
           />
           <UButton
@@ -320,7 +322,7 @@ defineExpose({ reload: load })
       <nav class="mt-3 flex items-center gap-1 overflow-x-auto border-b border-default">
         <button
           type="button"
-          class="shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors"
+          class="shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--family-focus)]"
           :class="activeTab === 'relay' ? 'border-[var(--brand)] text-[var(--brand)] font-semibold' : 'border-transparent text-muted hover:text-highlighted'"
           @click="activeTab = 'relay'"
         >
@@ -328,7 +330,7 @@ defineExpose({ reload: load })
         </button>
         <button
           type="button"
-          class="shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors"
+          class="shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--family-focus)]"
           :class="activeTab === 'funnel' ? 'border-[var(--brand)] text-[var(--brand)] font-semibold' : 'border-transparent text-muted hover:text-highlighted'"
           @click="activeTab = 'funnel'"
         >
@@ -336,7 +338,7 @@ defineExpose({ reload: load })
         </button>
         <button
           type="button"
-          class="shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors"
+          class="shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--family-focus)]"
           :class="activeTab === 'experiments' ? 'border-[var(--brand)] text-[var(--brand)] font-semibold' : 'border-transparent text-muted hover:text-highlighted'"
           @click="activeTab = 'experiments'"
         >
@@ -344,7 +346,7 @@ defineExpose({ reload: load })
         </button>
         <button
           type="button"
-          class="shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors"
+          class="shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--family-focus)]"
           :class="activeTab === 'voc' ? 'border-[var(--brand)] text-[var(--brand)] font-semibold' : 'border-transparent text-muted hover:text-highlighted'"
           @click="activeTab = 'voc'"
         >
@@ -362,7 +364,7 @@ defineExpose({ reload: load })
     <template v-else-if="data">
       <!-- TAB 1: RELAY NODES -->
       <div v-if="activeTab === 'relay'" class="space-y-3">
-        <section class="rounded-xl border border-default bg-default">
+        <section class="rounded-lg border border-default bg-default">
           <header class="flex items-center justify-between border-b border-default px-3.5 py-2.5">
             <h2 class="text-xs font-semibold text-highlighted">
               {{ $t('cockpit.relayNodes') }}
@@ -410,7 +412,7 @@ defineExpose({ reload: load })
           </p>
         </section>
 
-        <section v-if="data.relay.history.length" class="rounded-xl border border-default bg-default">
+        <section v-if="data.relay.history.length" class="rounded-lg border border-default bg-default">
           <header class="border-b border-default px-3.5 py-2.5">
             <h2 class="text-xs font-semibold text-highlighted">
               {{ $t('cockpit.relayHistory') }}
@@ -454,7 +456,7 @@ defineExpose({ reload: load })
         <!-- 2x2 KPI Summary Grid -->
         <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
           <!-- KPI 1: App Store -->
-          <article class="min-w-0 rounded-xl border border-default bg-default p-2.5 sm:p-3.5">
+          <article class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
             <div class="flex items-start justify-between gap-1.5">
               <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
                 {{ $t('cockpit.appstoreTitle', { days: data.range.days }) }}
@@ -477,7 +479,7 @@ defineExpose({ reload: load })
           </article>
 
           <!-- KPI 2: GitHub -->
-          <article class="min-w-0 rounded-xl border border-default bg-default p-2.5 sm:p-3.5">
+          <article class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
             <div class="flex items-start justify-between gap-1.5">
               <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
                 {{ $t('cockpit.githubTitle', { days: data.range.days }) }}
@@ -499,7 +501,7 @@ defineExpose({ reload: load })
           </article>
 
           <!-- KPI 3: Zero-Link Multiplier -->
-          <article class="min-w-0 rounded-xl border border-default bg-default p-2.5 sm:p-3.5">
+          <article class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
             <div class="flex items-start justify-between gap-1.5">
               <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
                 {{ $t('cockpit.zeroLinkTitle') }}
@@ -528,7 +530,7 @@ defineExpose({ reload: load })
           </article>
 
           <!-- KPI 4: Relay Today DAU + ASC Lag Notice -->
-          <article class="min-w-0 rounded-xl border border-default bg-default p-2.5 sm:p-3.5">
+          <article class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
             <div class="flex items-start justify-between gap-1.5">
               <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
                 {{ $t('cockpit.relayTitle') }}
@@ -550,7 +552,7 @@ defineExpose({ reload: load })
         </div>
 
         <!-- Switchable Dual-Axis / 3-End Resonance Chart Card -->
-        <section class="rounded-xl border border-default bg-default p-3 sm:p-4">
+        <section class="rounded-lg border border-default bg-default p-3 sm:p-4">
           <div class="mb-3 space-y-2">
             <div>
               <h2 class="text-xs font-semibold text-highlighted sm:text-sm">
@@ -564,7 +566,7 @@ defineExpose({ reload: load })
             <div class="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                class="family-action rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+                class="family-action cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
                 :class="chartMode === 'asc' ? 'border-[var(--brand)] bg-[var(--brand-wash)] text-[var(--brand)]' : 'border-default bg-default text-muted hover:text-highlighted'"
                 @click="chartMode = 'asc'"
               >
@@ -572,7 +574,7 @@ defineExpose({ reload: load })
               </button>
               <button
                 type="button"
-                class="family-action rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+                class="family-action cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
                 :class="chartMode === 'github' ? 'border-[var(--brand)] bg-[var(--brand-wash)] text-[var(--brand)]' : 'border-default bg-default text-muted hover:text-highlighted'"
                 @click="chartMode = 'github'"
               >
@@ -580,7 +582,7 @@ defineExpose({ reload: load })
               </button>
               <button
                 type="button"
-                class="family-action rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+                class="family-action cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
                 :class="chartMode === 'resonance' ? 'border-[var(--brand)] bg-[var(--brand-wash)] text-[var(--brand)]' : 'border-default bg-default text-muted hover:text-highlighted'"
                 @click="chartMode = 'resonance'"
               >
@@ -613,7 +615,7 @@ defineExpose({ reload: load })
 
         <!-- Zero-Link Attribution & Funnel Summary Cards -->
         <div class="grid gap-3 lg:grid-cols-2">
-          <section class="min-w-0 rounded-xl border border-default bg-default p-3 sm:p-4">
+          <section class="min-w-0 rounded-lg border border-default bg-default p-3 sm:p-4">
             <header class="mb-2.5 flex items-center justify-between gap-2">
               <h3 class="text-xs font-semibold text-highlighted">
                 {{ $t('cockpit.zeroLinkBreakdown') }}
@@ -645,7 +647,7 @@ defineExpose({ reload: load })
             </div>
           </section>
 
-          <section class="min-w-0 rounded-xl border border-default bg-default p-3 sm:p-4">
+          <section class="min-w-0 rounded-lg border border-default bg-default p-3 sm:p-4">
             <header class="mb-2.5 flex items-center justify-between gap-2">
               <h3 class="text-xs font-semibold text-highlighted">
                 {{ $t('cockpit.funnelSummaryTitle') }}

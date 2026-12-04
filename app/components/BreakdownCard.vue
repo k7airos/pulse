@@ -59,7 +59,7 @@ const countLabel = computed(() => current.value === 'event' ? t('site.count') : 
 
 <template>
   <section class="flex min-h-[15rem] min-w-0 flex-col rounded-lg border border-default bg-default">
-    <header class="flex items-center justify-between gap-2 border-b border-default px-2 py-1.5">
+    <header class="flex min-h-10 items-center justify-between gap-2 border-b border-default px-2 py-1.5">
       <div class="flex flex-wrap gap-0.5" role="tablist">
         <button
           v-for="tab in tabs"
@@ -67,7 +67,7 @@ const countLabel = computed(() => current.value === 'event' ? t('site.count') : 
           type="button"
           role="tab"
           :aria-selected="current === tab"
-          class="family-action rounded-md px-2 py-0.5 text-xs font-medium"
+          class="family-action cursor-pointer rounded-md px-2 py-0.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
           :class="current === tab ? 'bg-[var(--brand-wash)] text-[var(--brand)]' : 'text-muted hover:text-highlighted'"
           @click="current = tab"
         >
@@ -84,7 +84,7 @@ const countLabel = computed(() => current.value === 'event' ? t('site.count') : 
       <li v-for="r in rows" :key="r.x">
         <button
           type="button"
-          class="relative flex h-7 w-full items-center gap-3 px-3 text-left text-[13px] hover:bg-elevated"
+          class="relative flex h-7 w-full cursor-pointer items-center gap-3 px-3 text-left text-[13px] hover:bg-elevated focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
           :title="$t('site.filterBy', { value: valueLabel(current, r.x) })"
           @click="emit('pick', current, r.x)"
         >

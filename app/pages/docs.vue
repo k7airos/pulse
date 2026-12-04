@@ -161,12 +161,15 @@ const hostHint = computed(() => {
       </template>
       <template #actions>
         <UButton
+          size="sm"
           to="/v1/openapi.json"
           external
           target="_blank"
           variant="ghost"
           color="neutral"
           icon="i-lucide-braces"
+          :aria-label="$t('nav.openapiJson')"
+          :title="$t('nav.openapiJson')"
         >
           <span class="hidden md:inline">{{ $t('nav.openapiJson') }}</span>
         </UButton>
@@ -259,6 +262,7 @@ const hostHint = computed(() => {
           v-model="q"
           icon="i-lucide-search"
           :placeholder="$t('docs.search')"
+          :aria-label="$t('docs.search')"
           class="w-full sm:w-64"
           size="sm"
         />

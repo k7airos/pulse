@@ -77,7 +77,7 @@ useSeoMeta({
         <USelect
           v-model="selectedScope"
           :items="scopeItems"
-          size="xs"
+          size="sm"
           class="hidden w-36 sm:block"
           :aria-label="$t('cockpit.scopeLabel')"
         />
@@ -101,7 +101,7 @@ useSeoMeta({
         <USelect
           v-model="selectedScope"
           :items="scopeItems"
-          size="xs"
+          size="sm"
           class="w-full"
           :aria-label="$t('cockpit.scopeLabel')"
         />

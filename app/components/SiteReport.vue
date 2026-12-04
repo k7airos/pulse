@@ -194,7 +194,7 @@ defineExpose({ reload: load })
   <div class="space-y-3">
     <!-- 工具栏 -->
     <div class="flex flex-wrap items-center gap-2">
-      <UTabs v-model="period" :items="periodItems" :content="false" size="xs" variant="pill" class="w-auto" />
+      <UTabs v-model="period" :items="periodItems" :content="false" size="sm" variant="pill" class="w-auto" />
       <template v-if="period === 'custom'">
         <UInput v-model="customFrom" type="date" size="sm" class="w-36" :aria-label="$t('period.from')" />
         <span class="text-xs text-muted">→</span>
@@ -204,11 +204,14 @@ defineExpose({ reload: load })
       <span class="num hidden text-xs text-muted md:inline">{{ rangeLabel }}</span>
       <UButton
         class="ml-auto"
+        size="sm"
+        square
         variant="outline"
         color="neutral"
         icon="i-lucide-refresh-cw"
         :loading="loading"
         :aria-label="$t('nav.refresh')"
+        :title="$t('nav.refresh')"
         @click="load()"
       />
     </div>
@@ -220,7 +223,7 @@ defineExpose({ reload: load })
         v-for="c in filterChips"
         :key="c.key"
         type="button"
-        class="family-action inline-flex items-center gap-1 rounded-full bg-[var(--brand-wash)] px-2.5 py-0.5 text-xs font-medium text-[var(--brand)]"
+        class="family-action inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--brand-wash)] px-2.5 py-0.5 text-xs font-medium text-[var(--brand)] focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
         :title="$t('filters.remove')"
         @click="removeFilter(c.key)"
       >

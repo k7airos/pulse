@@ -213,7 +213,7 @@ async function submit() {
             v-for="m in availableModes"
             :key="m"
             type="button"
-            class="family-action rounded-md px-2.5 py-1 text-xs font-medium"
+            class="family-action cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
             :class="mode === m ? 'bg-[var(--brand-wash)] text-[var(--brand)]' : 'text-muted hover:text-highlighted'"
             @click="mode = m"
           >

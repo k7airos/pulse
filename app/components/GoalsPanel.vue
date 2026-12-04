@@ -46,7 +46,7 @@ const maxRate = computed(() => Math.max(...props.goals.map(g => g.rate), 0.0001)
 
 <template>
   <section class="min-w-0 rounded-lg border border-default bg-default">
-    <header class="flex items-center justify-between border-b border-default px-3 py-1.5">
+    <header class="flex min-h-10 items-center justify-between border-b border-default px-3 py-1.5">
       <h2 class="text-xs font-semibold text-highlighted">
         {{ $t('goals.title') }}
       </h2>
@@ -83,11 +83,13 @@ const maxRate = computed(() => Math.max(...props.goals.map(g => g.rate), 0.0001)
             <UButton
               v-if="!readonly"
               size="xs"
+              square
               variant="ghost"
-              color="neutral"
+              color="error"
               icon="i-lucide-trash-2"
               :aria-label="$t('goals.remove')"
-              class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              :title="$t('goals.remove')"
+              class="sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
               @click="emit('remove', g.id)"
             />
           </div>

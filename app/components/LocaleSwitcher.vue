@@ -25,6 +25,8 @@ const currentLabel = computed(() => {
       color="neutral"
       icon="i-lucide-languages"
       :aria-label="$t('nav.language')"
+      :title="$t('nav.language')"
+      class="w-8 px-0 md:w-auto md:px-2.5"
     >
       <span class="hidden md:inline">{{ currentLabel }}</span>
     </UButton>

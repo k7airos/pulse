@@ -110,15 +110,17 @@ function heatStyle(rate: number | undefined) {
         {{ $t('retention.title') }}
       </h2>
       <div class="flex flex-wrap items-center gap-1.5">
-        <USelect v-model="range" :items="rangeOptions" size="xs" class="w-20" />
-        <USelect v-model="granularity" :items="granularityOptions" size="xs" class="w-24" />
+        <USelect v-model="range" :items="rangeOptions" size="xs" class="w-20" :aria-label="$t('cockpit.scopeLabel')" />
+        <USelect v-model="granularity" :items="granularityOptions" size="xs" class="w-24" :aria-label="`${$t('retention.granularityDay')} / ${$t('retention.granularityWeek')}`" />
         <UButton
           size="xs"
+          square
           variant="outline"
           color="neutral"
           icon="i-lucide-refresh-cw"
           :loading="loading"
           :aria-label="$t('nav.refresh')"
+          :title="$t('nav.refresh')"
           @click="load()"
         />
       </div>

@@ -366,7 +366,7 @@ watch(() => [props.websiteId, statusFilter.value], () => void loadExperiments(),
         <h2 class="text-xs font-semibold text-highlighted">
           {{ $t('experiments.title') }}
         </h2>
-        <USelect v-model="statusFilter" :items="statusFilterItems" size="xs" class="w-32" />
+        <USelect v-model="statusFilter" :items="statusFilterItems" size="xs" class="w-32" :aria-label="$t('experiments.status')" />
       </div>
       <div class="flex items-center gap-1.5">
         <UButton
@@ -403,9 +403,12 @@ watch(() => [props.websiteId, statusFilter.value], () => void loadExperiments(),
         <div
           v-for="exp in experiments"
           :key="exp.id"
-          class="cursor-pointer px-3 py-2.5 transition-colors"
+          tabindex="0"
+          role="button"
+          class="cursor-pointer px-3 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--family-focus)]"
           :class="selectedId === exp.id ? 'bg-[var(--brand-wash)]/55' : 'hover:bg-elevated'"
           @click="selectExperiment(exp.id)"
+          @keydown.enter.space.prevent="selectExperiment(exp.id)"
         >
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
@@ -475,18 +478,22 @@ watch(() => [props.websiteId, statusFilter.value], () => void loadExperiments(),
             </UButton>
             <UButton
               size="xs"
+              square
               variant="ghost"
               color="neutral"
               icon="i-lucide-pencil"
               :aria-label="$t('experiments.edit')"
+              :title="$t('experiments.edit')"
               @click="openEdit(selectedExperiment)"
             />
             <UButton
               size="xs"
+              square
               variant="ghost"
               color="error"
               icon="i-lucide-trash-2"
               :aria-label="$t('experiments.delete')"
+              :title="$t('experiments.delete')"
               @click="removeExperiment(selectedExperiment.id)"
             />
           </div>
@@ -665,7 +672,7 @@ watch(() => [props.websiteId, statusFilter.value], () => void loadExperiments(),
           <div class="flex gap-2">
             <button
               type="button"
-              class="family-action rounded-md px-2.5 py-1 text-xs font-medium"
+              class="family-action cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
               :class="metricsMode === 'replace' ? 'bg-[var(--brand-wash)] text-[var(--brand)]' : 'text-muted hover:text-highlighted'"
               @click="metricsMode = 'replace'"
             >
@@ -673,7 +680,7 @@ watch(() => [props.websiteId, statusFilter.value], () => void loadExperiments(),
             </button>
             <button
               type="button"
-              class="family-action rounded-md px-2.5 py-1 text-xs font-medium"
+              class="family-action cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
               :class="metricsMode === 'increment' ? 'bg-[var(--brand-wash)] text-[var(--brand)]' : 'text-muted hover:text-highlighted'"
               @click="metricsMode = 'increment'"
             >

@@ -64,6 +64,7 @@
   },
   "account": {
     "title": "Account & sessions",
+    "tabAccount": "Account & sessions",
     "profile": "Signed in as",
     "keySession": "API Key session",
     "changePassword": "Change password",
@@ -641,5 +642,27 @@
     "dataLabel": "Payload (CSV with day column or JSON array)",
     "submit": "Submit Import",
     "success": "Ingested {count} external record(s)"
+  },
+  "globalKeys": {
+    "title": "Global API keys",
+    "button": "Global keys",
+    "tabTitle": "Global keys",
+    "description": "Keys that apply across all websites, ideal for MCP clients and automation",
+    "hint": "For read-only cross-site queries, grant only the read scope. Plaintext keys are shown only once.",
+    "nameLabel": "Key name",
+    "namePlaceholder": "e.g. global-mcp-read",
+    "scopesLabel": "Scopes",
+    "scopeRead": "read (queries, recommended for MCP)",
+    "scopeCollect": "collect (event ingestion)",
+    "scopeAdmin": "admin (full global admin)",
+    "adminWarning": "Admin keys can create/delete websites, prune data, and manage keys. Handle with care.",
+    "create": "Create key",
+    "created": "Global key created",
+    "copyMcp": "Copy MCP config",
+    "mcpCopied": "MCP config JSON copied",
+    "mcpSnippetLabel": "Streamable HTTP MCP config snippet",
+    "empty": "No global API keys yet",
+    "dismiss": "Done",
+    "needScope": "Select at least one scope"
   }
 }

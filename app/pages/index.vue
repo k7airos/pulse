@@ -27,6 +27,7 @@ const {
   ready,
   loggingIn,
   isLoggedIn,
+  isGlobalAdmin,
   needsSetup,
   requiresBootstrapKey,
   initAuth,
@@ -64,6 +65,7 @@ const sortKey = ref<SortKey>('pageviews')
 const sortDir = ref<'asc' | 'desc'>('desc')
 
 const createOpen = ref(false)
+const globalKeysOpen = ref(false)
 const creating = ref(false)
 const newName = ref('')
 const newDomain = ref('')
@@ -234,6 +236,7 @@ async function onLogout() {
   loaded.value = false
   createdFlash.value = ''
   createOpen.value = false
+  globalKeysOpen.value = false
   toast.add({ title: t('login.loggedOut'), color: 'neutral' })
   await initAuth(true)
 }
@@ -301,7 +304,7 @@ onMounted(async () => {
   if (isLoggedIn.value)
     void load()
   timer = setInterval(() => {
-    if (document.visibilityState === 'visible' && isLoggedIn.value && !createOpen.value)
+    if (document.visibilityState === 'visible' && isLoggedIn.value && !createOpen.value && !globalKeysOpen.value)
       void load(true)
   }, 60_000)
 })
@@ -339,6 +342,7 @@ watch(ready, (v) => {
             >
               <UInput
                 v-model="setupBootstrapKey"
+                size="md"
                 type="password"
                 :placeholder="$t('setup.bootstrapKeyPlaceholder')"
                 autocomplete="off"
@@ -349,6 +353,7 @@ watch(ready, (v) => {
             <UFormField :label="$t('setup.usernameLabel')" required>
               <UInput
                 v-model="setupUsername"
+                size="md"
                 autocomplete="username"
                 class="w-full"
                 :autofocus="!requiresBootstrapKey"
@@ -357,6 +362,7 @@ watch(ready, (v) => {
             <UFormField :label="$t('setup.emailLabel')">
               <UInput
                 v-model="setupEmail"
+                size="md"
                 type="email"
                 :placeholder="$t('setup.emailPlaceholder')"
                 autocomplete="email"
@@ -366,6 +372,7 @@ watch(ready, (v) => {
             <UFormField :label="$t('setup.passwordLabel')" :hint="$t('setup.passwordHint')" required>
               <UInput
                 v-model="setupPassword"
+                size="md"
                 type="password"
                 autocomplete="new-password"
                 class="w-full"
@@ -374,13 +381,14 @@ watch(ready, (v) => {
             <UFormField :label="$t('setup.confirmPasswordLabel')" required>
               <UInput
                 v-model="setupConfirm"
+                size="md"
                 type="password"
                 autocomplete="new-password"
                 class="w-full"
               />
             </UFormField>
             <UAlert v-if="localAuthError || error" color="error" variant="subtle" :title="localAuthError || error" />
-            <UButton block type="submit" color="primary" :loading="loggingIn">
+            <UButton block size="md" type="submit" color="primary" :loading="loggingIn">
               {{ $t('setup.submit') }}
             </UButton>
           </form>
@@ -397,6 +405,7 @@ watch(ready, (v) => {
             <UFormField :label="$t('login.identifierLabel')">
               <UInput
                 v-model="identifier"
+                size="md"
                 :placeholder="$t('login.identifierPlaceholder')"
                 autocomplete="username"
                 class="w-full"
@@ -406,6 +415,7 @@ watch(ready, (v) => {
             <UFormField :label="$t('login.passwordLabel')">
               <UInput
                 v-model="password"
+                size="md"
                 type="password"
                 :placeholder="$t('login.passwordPlaceholder')"
                 autocomplete="current-password"
@@ -414,7 +424,7 @@ watch(ready, (v) => {
             </UFormField>
             <UCheckbox v-model="rememberMe" :label="$t('login.rememberMe')" />
             <UAlert v-if="localAuthError || error" color="error" variant="subtle" :title="localAuthError || error" />
-            <UButton block type="submit" color="primary" :loading="loggingIn">
+            <UButton block size="md" type="submit" color="primary" :loading="loggingIn">
               {{ $t('login.submit') }}
             </UButton>
           </form>
@@ -423,7 +433,7 @@ watch(ready, (v) => {
         <div class="mt-4 border-t border-default pt-3">
           <button
             type="button"
-            class="flex w-full items-center justify-between text-left text-xs font-medium text-muted hover:text-highlighted"
+            class="flex w-full cursor-pointer items-center justify-between rounded py-1 text-left text-xs font-medium text-muted hover:text-highlighted focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
             @click="showKeyFallback = !showKeyFallback"
           >
             <span>{{ $t('login.keyToggle') }}</span>
@@ -433,13 +443,14 @@ watch(ready, (v) => {
             <UFormField :label="$t('login.keyLabel')" :hint="$t('login.keyMemoryNote')">
               <UInput
                 v-model="keyInput"
+                size="md"
                 type="password"
                 :placeholder="$t('login.keyPlaceholder')"
                 autocomplete="off"
                 class="w-full"
               />
             </UFormField>
-            <UButton block type="submit" variant="soft" color="neutral" :loading="loggingIn">
+            <UButton block size="md" type="submit" variant="soft" color="neutral" :loading="loggingIn">
               {{ $t('login.submit') }}
             </UButton>
           </form>
@@ -455,7 +466,7 @@ watch(ready, (v) => {
           v-model="period"
           :items="periodItems"
           :content="false"
-          size="xs"
+          size="sm"
           variant="pill"
           class="w-auto"
         />
@@ -469,16 +480,30 @@ watch(ready, (v) => {
         />
         <div class="ml-auto flex items-center gap-1.5">
           <UButton
+            size="sm"
             variant="outline"
             color="neutral"
             icon="i-lucide-refresh-cw"
             :loading="loading"
             :aria-label="$t('nav.refresh')"
+            :title="$t('nav.refresh')"
             @click="load()"
           >
             <span class="hidden sm:inline">{{ $t('nav.refresh') }}</span>
           </UButton>
-          <UButton color="primary" icon="i-lucide-plus" @click="openCreate">
+          <UButton
+            v-if="isGlobalAdmin"
+            size="sm"
+            variant="outline"
+            color="neutral"
+            icon="i-lucide-key-round"
+            :aria-label="$t('globalKeys.title')"
+            :title="$t('globalKeys.title')"
+            @click="globalKeysOpen = true"
+          >
+            <span class="hidden sm:inline">{{ $t('globalKeys.button') }}</span>
+          </UButton>
+          <UButton size="sm" color="primary" icon="i-lucide-plus" @click="openCreate">
             {{ $t('nav.createSite') }}
           </UButton>
         </div>
@@ -508,7 +533,7 @@ watch(ready, (v) => {
           v-for="(s, i) in topSites"
           :key="s.id"
           :to="`/websites/${s.id}`"
-          class="family-action group flex min-w-0 flex-col gap-3 rounded-xl border border-default bg-default p-4 transition-colors hover:border-[var(--brand)]"
+          class="family-action group flex min-w-0 flex-col gap-3 rounded-lg border border-default bg-default p-4 transition-colors hover:border-[var(--brand)]"
           :class="i === 0 ? 'ring-1 ring-[var(--brand)]/30' : ''"
         >
           <div class="flex items-start justify-between gap-2">
@@ -755,5 +780,7 @@ watch(ready, (v) => {
         </div>
       </template>
     </UModal>
+
+    <GlobalKeysModal v-if="isGlobalAdmin" v-model:open="globalKeysOpen" />
   </div>
 </template>
