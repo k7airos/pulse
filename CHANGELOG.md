@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 — 2026-12-04
+
+### Added
+- **Global API key REST endpoints (`GET /v1/keys`, `POST /v1/keys`):** Global admins can list (`?scope=global|all`) and create cross-site API keys (`websiteId: null`, deduplicated `read` / `collect` / `admin` scopes, CSRF-protected for session cookies), matching `manage_api_keys` in MCP, with full bilingual OpenAPI 3.0.3 parity (70 operations) and regression tests.
+- **Global API keys Web UI (`GlobalKeysPanel` & `GlobalKeysModal`):** Accessible from the dashboard `/` toolbar and as a tab inside the Account modal on every page (global admin only). Defaults to `read` scope with an explicit `admin` warning, supports one-time plaintext copy, one-click Streamable HTTP MCP JSON config copy, and two-step revoke confirmation.
+
+### Changed
+- **Unified compact control height scale:** Removed blanket `.family-control` `min-height: 36px` overrides from `UButton` and `UInput`, unifying `button`, `input`, `select`, `selectMenu`, and pill `tabs` to exact `xs` (`h-7`), `sm` (`h-8`, default), `md` (`h-9`), and `lg` (`h-10`) tiers, square icon-only button variants, auto-height `link` buttons, and modal-safe `z-[70]` select dropdowns.
+- **Dashboard, page & panel polish:** Standardized card corner radii (`rounded-lg`), side-by-side card header heights (`min-h-10`), `AppHeader` height (`h-12`) with `/docs` active state, `.dt td` vertical centering, scope badges on site keys, pointer cursors, and consistent `:title` tooltips.
+
+### Fixed
+- **Accessibility & touch ergonomics:** Added missing `:aria-label` attributes on filter/triage selects and icon-only refresh buttons, added keyboard focus/activation support (`tabindex`, `Enter`/`Space`, `focus-visible` rings) on interactive rows and native buttons, and kept row edit/delete buttons visible on touch devices.
+
 ## 0.3.0 — 2026-12-02
 
 ### Added
