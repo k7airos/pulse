@@ -3,7 +3,7 @@ import { SEARCH, SOCIAL, hostOf, isSelfHost } from '../enrich'
 import { dayKeysBetween, diffDays } from '../tz'
 import { filterSql } from './filters'
 import type { Filters } from './filters'
-import { matchSql } from './goals'
+import { listGoals, matchSql } from './goals'
 
 export type AttributionModel = 'session' | 'first_touch' | 'last_non_direct'
 export type ZeroLinkSource = 'site' | 'github' | 'combined'
@@ -14,7 +14,9 @@ export interface ChannelAttributionRow {
   sessions: number
   pageviews: number
   conversions: number
+  convertingVisitors: number
   conversionRate: number
+  visitorConversionRate: number
 }
 
 export interface UtmCampaignRow {
@@ -27,7 +29,9 @@ export interface UtmCampaignRow {
   sessions: number
   pageviews: number
   conversions: number
+  convertingVisitors: number
   conversionRate: number
+  visitorConversionRate: number
 }
 
 export interface ZeroLinkDailyPoint {
@@ -54,8 +58,21 @@ export interface ZeroLinkResult {
   daily: ZeroLinkDailyPoint[]
 }
 
+export type AttributionGoalMode = 'none' | 'single' | 'all'
+
+export interface AttributionGoalInfo {
+  id: string
+  name: string
+  type: 'path' | 'event'
+  value: string
+}
+
 export interface AttributionResult {
   model: AttributionModel
+  goalMode: AttributionGoalMode
+  goal: AttributionGoalInfo | null
+  totalConversions: number
+  totalConvertingVisitors: number
   channels: ChannelAttributionRow[]
   utmCampaigns: UtmCampaignRow[]
   zeroLink: ZeroLinkResult
@@ -373,6 +390,7 @@ export function getAttribution(
     endDay: string
     model?: AttributionModel
     goalId?: string
+    allGoals?: boolean
     source?: ZeroLinkSource
     filters?: Filters
     zeroLinkNumerator?: string[]
@@ -384,14 +402,36 @@ export function getAttribution(
   const filters = opts.filters || {}
   const f = filterSql(filters)
 
-  let goal: { id: string, type: 'path' | 'event', value: string } | null = null
+  let goalMode: AttributionGoalMode = 'none'
+  let goal: AttributionGoalInfo | null = null
+  let matchPredicate: { sql: string, args: unknown[] } | null = null
+
   if (opts.goalId) {
     const row = sqlite.prepare(`
-      SELECT id, type, value FROM goals WHERE id = ? AND website_id = ? LIMIT 1
-    `).get(opts.goalId, site.id) as { id: string, type: 'path' | 'event', value: string } | undefined
+      SELECT id, name, type, value FROM goals WHERE id = ? AND website_id = ? LIMIT 1
+    `).get(opts.goalId, site.id) as AttributionGoalInfo | undefined
     if (!row)
       throw createError({ statusCode: 404, statusMessage: 'Goal not found' })
+    goalMode = 'single'
     goal = row
+    matchPredicate = matchSql(row.type, row.value)
+  }
+  else if (opts.allGoals) {
+    const goals = listGoals(site.id)
+    if (goals.length > 0) {
+      goalMode = 'all'
+      const parts: string[] = []
+      const args: unknown[] = []
+      for (const g of goals) {
+        const m = matchSql(g.type, g.value)
+        parts.push(`(${m.sql})`)
+        args.push(...m.args)
+      }
+      matchPredicate = {
+        sql: `(${parts.join(' OR ')})`,
+        args,
+      }
+    }
   }
 
   const trafficRows = sqlite.prepare(`
@@ -420,9 +460,12 @@ export function getAttribution(
   }
 
   const utmConvMap = new Map<string, number>()
+  const channelConvVisitors = new Map<string, Set<string>>()
+  const utmConvVisitors = new Map<string, Set<string>>()
+  const allConvVisitors = new Set<string>()
+  let totalConversions = 0
 
-  if (goal) {
-    const m = matchSql(goal.type, goal.value)
+  if (goalMode !== 'none' && matchPredicate) {
     const convRows = sqlite.prepare(`
       SELECT visitor_id AS visitorId,
              session_id AS sessionId,
@@ -434,9 +477,9 @@ export function getAttribution(
              utm_term AS utmTerm,
              utm_content AS utmContent
       FROM events
-      WHERE website_id = ? AND day BETWEEN ? AND ? AND ${m.sql}${f.sql}
+      WHERE website_id = ? AND day BETWEEN ? AND ? AND ${matchPredicate.sql}${f.sql}
       ORDER BY ts ASC
-    `).all(site.id, opts.startDay, opts.endDay, ...m.args, ...f.args) as Array<{
+    `).all(site.id, opts.startDay, opts.endDay, ...matchPredicate.args, ...f.args) as Array<{
       visitorId: string | null
       sessionId: string | null
       ts: number
@@ -447,6 +490,8 @@ export function getAttribution(
       utmTerm: string | null
       utmContent: string | null
     }>
+
+    totalConversions = convRows.length
 
     if (convRows.length) {
       const visitorIds = [...new Set(convRows.map(r => r.visitorId).filter((v): v is string => !!v))]
@@ -496,7 +541,8 @@ export function getAttribution(
         }
       }
 
-      for (const conv of convRows) {
+      for (let idx = 0; idx < convRows.length; idx++) {
+        const conv = convRows[idx]!
         let credit = conv.ch || 'direct'
         if (model === 'first_touch' && conv.visitorId) {
           const fc = firstChannelMap.get(conv.visitorId)
@@ -533,20 +579,40 @@ export function getAttribution(
         entry.conversions += 1
         channelMap.set(credit, entry)
 
+        const visitorKey = conv.visitorId || conv.sessionId || `row:${idx}`
+        allConvVisitors.add(visitorKey)
+        let chSet = channelConvVisitors.get(credit)
+        if (!chSet) {
+          chSet = new Set<string>()
+          channelConvVisitors.set(credit, chSet)
+        }
+        chSet.add(visitorKey)
+
         if (conv.utmSource || conv.utmMedium || conv.utmCampaign || conv.utmTerm || conv.utmContent) {
           const key = JSON.stringify([conv.utmSource, conv.utmMedium, conv.utmCampaign, conv.utmTerm, conv.utmContent])
           utmConvMap.set(key, (utmConvMap.get(key) || 0) + 1)
+          let utmSet = utmConvVisitors.get(key)
+          if (!utmSet) {
+            utmSet = new Set<string>()
+            utmConvVisitors.set(key, utmSet)
+          }
+          utmSet.add(visitorKey)
         }
       }
     }
   }
 
   const channels: ChannelAttributionRow[] = [...channelMap.entries()]
-    .map(([channel, stats]) => ({
-      channel,
-      ...stats,
-      conversionRate: stats.visitors > 0 ? stats.conversions / stats.visitors : 0,
-    }))
+    .map(([channel, stats]) => {
+      const convertingVisitors = channelConvVisitors.get(channel)?.size || 0
+      return {
+        channel,
+        ...stats,
+        convertingVisitors,
+        conversionRate: stats.visitors > 0 ? stats.conversions / stats.visitors : 0,
+        visitorConversionRate: stats.visitors > 0 ? convertingVisitors / stats.visitors : 0,
+      }
+    })
     .sort((a, b) => b.visitors - a.visitors || b.conversions - a.conversions || a.channel.localeCompare(b.channel))
 
   const utmRows = sqlite.prepare(`
@@ -578,6 +644,7 @@ export function getAttribution(
   const utmCampaigns: UtmCampaignRow[] = utmRows.map((r) => {
     const key = JSON.stringify([r.utmSource, r.utmMedium, r.utmCampaign, r.utmTerm, r.utmContent])
     const conversions = utmConvMap.get(key) || 0
+    const convertingVisitors = utmConvVisitors.get(key)?.size || 0
     const visitors = Number(r.visitors || 0)
     return {
       utmSource: r.utmSource,
@@ -589,7 +656,9 @@ export function getAttribution(
       sessions: Number(r.sessions || 0),
       pageviews: Number(r.pageviews || 0),
       conversions,
+      convertingVisitors,
       conversionRate: visitors > 0 ? conversions / visitors : 0,
+      visitorConversionRate: visitors > 0 ? convertingVisitors / visitors : 0,
     }
   })
 
@@ -606,6 +675,10 @@ export function getAttribution(
 
   return {
     model,
+    goalMode,
+    goal,
+    totalConversions,
+    totalConvertingVisitors: allConvVisitors.size,
     channels,
     utmCampaigns,
     zeroLink,

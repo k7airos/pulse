@@ -170,9 +170,9 @@ const kpis = computed(() => {
   const r = report.value
   const c = r?.compare
   return [
-    { key: 'pageviews', label: t('metric.pageviews'), value: r?.totals.pageviews, change: c?.change.pageviews, prev: c?.totals.pageviews },
-    { key: 'visitors', label: t('metric.visitors'), value: r?.totals.visitors, change: c?.change.visitors, prev: c?.totals.visitors },
-    { key: 'events', label: t('metric.events'), value: r?.totals.events, change: c?.change.events, prev: c?.totals.events },
+    { key: 'pageviews', label: t('metric.pageviews'), help: t('metric.helpPageviews'), value: r?.totals.pageviews, change: c?.change.pageviews, prev: c?.totals.pageviews },
+    { key: 'visitors', label: t('metric.visitors'), help: t('metric.helpVisitors'), value: r?.totals.visitors, change: c?.change.visitors, prev: c?.totals.visitors },
+    { key: 'events', label: t('metric.events'), help: t('metric.helpEvents'), value: r?.totals.events, change: c?.change.events, prev: c?.totals.events },
   ]
 })
 
@@ -243,7 +243,10 @@ defineExpose({ reload: load })
         <div class="grid grid-cols-3 divide-x divide-default border-b border-default">
           <div v-for="k in kpis" :key="k.key" class="min-w-0 px-3 py-2">
             <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] font-medium text-muted">
-              {{ k.label }}
+              <span class="inline-flex min-w-0 items-center gap-1">
+                <span>{{ k.label }}</span>
+                <MetricHelp :text="k.help" />
+              </span>
               <DeltaChip v-if="report.compare" :change="k.change" />
             </div>
             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -307,6 +310,7 @@ defineExpose({ reload: load })
       <div class="grid items-start gap-3 lg:grid-cols-2">
         <GoalsPanel
           :goals="report.goals"
+          :total-visitors="report.totals.visitors"
           :readonly="readonly"
           @create="g => mutate('/goals', 'POST', g)"
           @remove="id => mutate(`/goals/${id}`, 'DELETE')"

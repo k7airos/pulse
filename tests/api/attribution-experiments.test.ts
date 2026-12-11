@@ -272,4 +272,166 @@ describe('F15 Attribution & F16 Experiments API', () => {
     expect(okRes.status).toBe(200)
     expect((await okRes.json()).range).toEqual({ startDay: dMid, endDay: dEnd })
   })
+
+  it('supports goalMode none/single/all, allGoals=1, and separates convertingVisitors from totalConversions', async () => {
+    const site = await createSite('MultiGoalAttrSite', 'multigoal.example')
+    const readKey = site.keys.find(k => k.scopes.includes('read') && !k.scopes.includes('admin'))!.key
+    const startDay = clock.dayKey(-3)
+    const endDay = clock.dayKey(-1)
+
+    // Seed events:
+    // - v1 (social via t.co + UTM): hits /pricing (goal 1) twice, and signup event (goal 2) once => 3 hits, 1 converting visitor
+    // - v2 (social via t.co + UTM): only pageview /, does not convert => total social visitors = 2
+    // - v3 (direct): hits signup event once => 1 hit, 1 converting visitor
+    const batchRes = await fetch(`${srv.baseUrl}/v1/collect/batch`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': adminKey },
+      body: JSON.stringify({
+        items: [
+          {
+            websiteId: site.website.publicId,
+            visitorId: 'v1',
+            sessionId: 'mg_s1',
+            type: 'pageview',
+            path: '/pricing',
+            url: 'https://multigoal.example/pricing?utm_source=x&utm_medium=social&utm_campaign=mg_camp',
+            referrer: 'https://t.co/123',
+            ts: clock.tsAt(-2, 10, 0),
+          },
+          {
+            websiteId: site.website.publicId,
+            visitorId: 'v1',
+            sessionId: 'mg_s1',
+            type: 'pageview',
+            path: '/pricing',
+            url: 'https://multigoal.example/pricing?utm_source=x&utm_medium=social&utm_campaign=mg_camp',
+            referrer: 'https://t.co/123',
+            ts: clock.tsAt(-2, 10, 2),
+          },
+          {
+            websiteId: site.website.publicId,
+            visitorId: 'v1',
+            sessionId: 'mg_s1',
+            type: 'event',
+            name: 'signup',
+            path: '/pricing',
+            url: 'https://multigoal.example/pricing?utm_source=x&utm_medium=social&utm_campaign=mg_camp',
+            referrer: 'https://t.co/123',
+            ts: clock.tsAt(-2, 10, 5),
+          },
+          {
+            websiteId: site.website.publicId,
+            visitorId: 'v2',
+            sessionId: 'mg_s2',
+            type: 'pageview',
+            path: '/',
+            url: 'https://multigoal.example/?utm_source=x&utm_medium=social&utm_campaign=mg_camp',
+            referrer: 'https://t.co/456',
+            ts: clock.tsAt(-2, 11, 0),
+          },
+          {
+            websiteId: site.website.publicId,
+            visitorId: 'v3',
+            sessionId: 'mg_s3',
+            type: 'pageview',
+            path: '/',
+            ts: clock.tsAt(-2, 12, 0),
+          },
+          {
+            websiteId: site.website.publicId,
+            visitorId: 'v3',
+            sessionId: 'mg_s3',
+            type: 'event',
+            name: 'signup',
+            path: '/',
+            ts: clock.tsAt(-2, 12, 5),
+          },
+        ],
+      }),
+    })
+    expect(batchRes.status).toBe(202)
+
+    // allGoals=1 when site has 0 goals -> goalMode 'none'
+    const noGoalsRes = await (await fetch(
+      `${srv.baseUrl}/v1/websites/${site.website.id}/attribution?allGoals=1&startDay=${startDay}&endDay=${endDay}`,
+      { headers: { 'x-api-key': readKey } },
+    )).json()
+    expect(noGoalsRes.goalMode).toBe('none')
+    expect(noGoalsRes.goal).toBeNull()
+    expect(noGoalsRes.totalConversions).toBe(0)
+    expect(noGoalsRes.totalConvertingVisitors).toBe(0)
+
+    // Create two goals: Pricing path and Signup event
+    const gPricing = (await (await fetch(`${srv.baseUrl}/v1/websites/${site.website.id}/goals`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': adminKey },
+      body: JSON.stringify({ name: 'Pricing', type: 'path', value: '/pricing' }),
+    })).json()).goal
+    const gSignup = (await (await fetch(`${srv.baseUrl}/v1/websites/${site.website.id}/goals`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': adminKey },
+      body: JSON.stringify({ name: 'Signup', type: 'event', value: 'signup' }),
+    })).json()).goal
+
+    // 1. Omitted goalId & allGoals -> goalMode: 'none' with 0s
+    const noneRes = await (await fetch(
+      `${srv.baseUrl}/v1/websites/${site.website.id}/attribution?startDay=${startDay}&endDay=${endDay}`,
+      { headers: { 'x-api-key': readKey } },
+    )).json()
+    expect(noneRes.goalMode).toBe('none')
+    expect(noneRes.goal).toBeNull()
+    expect(noneRes.totalConversions).toBe(0)
+    expect(noneRes.totalConvertingVisitors).toBe(0)
+    for (const ch of noneRes.channels) {
+      expect(ch.conversions).toBe(0)
+      expect(ch.convertingVisitors).toBe(0)
+      expect(ch.conversionRate).toBe(0)
+      expect(ch.visitorConversionRate).toBe(0)
+    }
+
+    // 2. Single goalId -> goalMode: 'single' + goal metadata
+    const singleRes = await (await fetch(
+      `${srv.baseUrl}/v1/websites/${site.website.id}/attribution?goalId=${gPricing.id}&startDay=${startDay}&endDay=${endDay}`,
+      { headers: { 'x-api-key': readKey } },
+    )).json()
+    expect(singleRes.goalMode).toBe('single')
+    expect(singleRes.goal).toEqual({ id: gPricing.id, name: 'Pricing', type: 'path', value: '/pricing' })
+    expect(singleRes.totalConversions).toBe(2)
+    expect(singleRes.totalConvertingVisitors).toBe(1)
+    const singleSocial = singleRes.channels.find((c: { channel: string }) => c.channel === 'social')
+    expect(singleSocial.visitors).toBe(2)
+    expect(singleSocial.conversions).toBe(2)
+    expect(singleSocial.convertingVisitors).toBe(1)
+    expect(singleSocial.conversionRate).toBeCloseTo(1, 5)
+    expect(singleSocial.visitorConversionRate).toBeCloseTo(0.5, 5)
+
+    // 3. allGoals=1 -> goalMode: 'all', sums both goals
+    const allRes = await (await fetch(
+      `${srv.baseUrl}/v1/websites/${site.website.id}/attribution?allGoals=1&startDay=${startDay}&endDay=${endDay}`,
+      { headers: { 'x-api-key': readKey } },
+    )).json()
+    expect(allRes.goalMode).toBe('all')
+    expect(allRes.goal).toBeNull()
+    expect(allRes.totalConversions).toBe(4) // 2x /pricing + 1x signup (v1) + 1x signup (v3)
+    expect(allRes.totalConvertingVisitors).toBe(2) // v1 + v3
+    const allSocial = allRes.channels.find((c: { channel: string }) => c.channel === 'social')
+    expect(allSocial.visitors).toBe(2)
+    expect(allSocial.conversions).toBe(3)
+    expect(allSocial.convertingVisitors).toBe(1)
+    expect(allSocial.conversionRate).toBeCloseTo(1.5, 5)
+    expect(allSocial.visitorConversionRate).toBeCloseTo(0.5, 5)
+    const allDirect = allRes.channels.find((c: { channel: string }) => c.channel === 'direct')
+    expect(allDirect.visitors).toBe(1)
+    expect(allDirect.conversions).toBe(1)
+    expect(allDirect.convertingVisitors).toBe(1)
+    expect(allDirect.visitorConversionRate).toBeCloseTo(1, 5)
+
+    const allUtm = allRes.utmCampaigns.find((u: { utmCampaign: string | null }) => u.utmCampaign === 'mg_camp')
+    expect(allUtm.visitors).toBe(2)
+    expect(allUtm.conversions).toBe(3)
+    expect(allUtm.convertingVisitors).toBe(1)
+    expect(allUtm.conversionRate).toBeCloseTo(1.5, 5)
+    expect(allUtm.visitorConversionRate).toBeCloseTo(0.5, 5)
+    expect(gSignup.id).toBeTruthy()
+  })
 })

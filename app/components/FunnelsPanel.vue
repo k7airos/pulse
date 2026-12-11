@@ -135,11 +135,19 @@ function pct(r: number) {
 
 <template>
   <section class="min-w-0 rounded-lg border border-default bg-default">
-    <header class="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-default px-3 py-1.5">
-      <h2 class="text-xs font-semibold text-highlighted">
-        {{ $t('funnels.title') }}
-      </h2>
-      <div class="flex items-center gap-1.5">
+    <header class="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-default px-3 py-2">
+      <div class="min-w-[11rem] flex-1">
+        <div class="flex items-center gap-1.5">
+          <h2 class="text-xs font-semibold text-highlighted">
+            {{ $t('funnels.title') }}
+          </h2>
+          <MetricHelp :title="$t('funnels.helpTitle')" :text="$t('funnels.helpText')" />
+        </div>
+        <p class="mt-0.5 text-[11px] leading-snug text-muted">
+          {{ $t('funnels.subtitle') }}
+        </p>
+      </div>
+      <div class="flex shrink-0 items-center gap-1.5">
         <USelect
           v-model="groupByModel"
           :items="groupByItems"
@@ -155,12 +163,20 @@ function pct(r: number) {
 
     <div v-if="funnels.length" class="divide-y divide-default">
       <article v-for="f in funnels" :key="f.id" class="group px-3 py-2.5">
-        <div class="mb-2 flex items-center justify-between gap-2">
-          <h3 class="min-w-0 break-words text-[13px] font-medium text-highlighted">
-            {{ f.name }}
-            <span class="ml-1 text-[11px] font-normal text-muted">· {{ $t('funnels.within', { n: f.windowMinutes >= 1440 ? `${f.windowMinutes / 1440} ${$t('funnels.days')}` : `${f.windowMinutes} ${$t('funnels.minutes')}` }) }}</span>
-          </h3>
-          <div v-if="!readonly" class="flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1">
+            <h3 class="min-w-0 break-words text-[13px] font-medium text-highlighted">
+              {{ f.name }}
+              <span class="ml-1 text-[11px] font-normal text-muted">· {{ $t('funnels.within', { n: f.windowMinutes >= 1440 ? `${f.windowMinutes / 1440} ${$t('funnels.days')}` : `${f.windowMinutes} ${$t('funnels.minutes')}` }) }}</span>
+            </h3>
+            <span
+              v-if="f.result.steps.length >= 2"
+              class="num inline-flex shrink-0 items-center rounded-full bg-[var(--brand-wash)] px-2 py-0.5 text-[11px] font-medium text-[var(--brand)]"
+            >
+              {{ $t('funnels.overallRate', { rate: pct(f.result.steps[f.result.steps.length - 1]!.fromFirst) }) }}
+            </span>
+          </div>
+          <div v-if="!readonly" class="flex shrink-0 items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100">
             <UButton
               size="xs"
               square
@@ -183,20 +199,42 @@ function pct(r: number) {
             />
           </div>
         </div>
+        <div class="mb-1 flex items-center justify-end gap-1.5 px-2 text-[10px] font-medium text-muted sm:gap-2">
+          <span class="w-16 shrink-0 text-right sm:w-20">{{ $t('funnels.colVisitors') }}</span>
+          <span class="w-11 shrink-0 text-right sm:w-12">{{ $t('funnels.colFromFirst') }}</span>
+          <span class="w-14 shrink-0 text-right sm:w-16">{{ $t('funnels.colDropoff') }}</span>
+        </div>
         <ol class="space-y-1">
-          <li v-for="(s, i) in f.result.steps" :key="i" class="relative flex h-7 items-center gap-2 overflow-hidden rounded px-2 text-[13px]">
+          <li v-for="(s, i) in f.result.steps" :key="i" class="relative flex h-7 items-center gap-1.5 overflow-hidden rounded px-2 text-[13px] sm:gap-2">
             <span
               class="absolute inset-y-0 left-0 rounded bg-[var(--brand-wash)]"
               :style="{ width: `${Math.max(s.fromFirst * 100, s.visitors ? 1.5 : 0)}%` }"
               aria-hidden="true"
             />
             <span class="num relative grid size-4 shrink-0 place-items-center rounded-full bg-default text-[10px] font-bold text-muted">{{ i + 1 }}</span>
-            <span class="font-mono-tight relative min-w-0 flex-1 truncate text-highlighted">{{ s.type === 'event' ? '⚡' : '↗' }} {{ s.value }}</span>
-            <span class="num relative font-semibold text-highlighted">{{ formatNum(s.visitors) }}</span>
-            <span class="num relative w-24 text-right text-[11px] text-muted">
-              <template v-if="i === 0">100%</template>
-              <template v-else>{{ pct(s.fromFirst) }} <span class="text-[var(--pulse-down)]">−{{ pct(1 - s.fromPrevious) }}</span></template>
+            <span class="font-mono-tight relative min-w-0 flex-1 truncate text-highlighted" :title="`${s.type === 'event' ? '⚡' : '↗'} ${s.value}`">{{ s.type === 'event' ? '⚡' : '↗' }} {{ s.value }}</span>
+            <span class="num relative w-16 shrink-0 truncate text-right text-xs font-semibold text-highlighted sm:w-20">
+              {{ $t('funnels.visitorsUnit', { n: formatNum(s.visitors) }) }}
             </span>
+            <template v-if="i === 0">
+              <span class="num relative w-[6.625rem] shrink-0 text-right text-[11px] text-muted sm:w-[7.5rem]">
+                {{ $t('funnels.stepStart') }}
+              </span>
+            </template>
+            <template v-else>
+              <span
+                class="num relative w-11 shrink-0 text-right text-[11px] text-muted sm:w-12"
+                :title="$t('funnels.fromFirstLabel', { rate: pct(s.fromFirst) })"
+              >
+                {{ pct(s.fromFirst) }}
+              </span>
+              <span
+                class="num relative w-14 shrink-0 text-right text-[11px] text-[var(--pulse-down)] sm:w-16"
+                :title="$t('funnels.dropoffLabel', { rate: pct(1 - s.fromPrevious) })"
+              >
+                −{{ pct(1 - s.fromPrevious) }}
+              </span>
+            </template>
           </li>
         </ol>
 

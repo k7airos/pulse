@@ -104,6 +104,17 @@ interface CockpitPayload {
       visitors: number
     }
     goalConversions: number
+    goalConvertingVisitors?: number
+    goalCount?: number
+    goalBreakdown?: Array<{
+      id: string
+      name: string
+      type: 'path' | 'event'
+      value: string
+      conversions: number
+      visitors: number
+      rate: number
+    }>
   }
   experimentsSummary: {
     total: number
@@ -127,6 +138,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   loaded: [payload: CockpitPayload]
+  goOverview: []
 }>()
 
 const { t, locale } = useI18n()
@@ -457,11 +469,14 @@ defineExpose({ reload: load })
         <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
           <!-- KPI 1: App Store -->
           <article class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
-            <div class="flex items-start justify-between gap-1.5">
-              <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
-                {{ $t('cockpit.appstoreTitle', { days: data.range.days }) }}
-              </h2>
-              <span class="num shrink-0 rounded-md border border-default bg-elevated px-1.5 py-0.5 text-[10px] text-muted">
+            <div class="flex flex-wrap items-start justify-between gap-1.5">
+              <div class="flex min-w-0 items-center gap-1">
+                <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
+                  {{ $t('cockpit.appstoreTitle', { days: data.range.days }) }}
+                </h2>
+                <MetricHelp :text="$t('cockpit.appstoreHelp', { n: data.kpis.appstore.lagDays ?? data.kpis.relay.ascLagDays ?? 2 })" />
+              </div>
+              <span class="num max-w-full shrink-0 truncate rounded-md border border-default bg-elevated px-1.5 py-0.5 text-[10px] text-muted">
                 {{ data.kpis.appstore.windowLabel }}
               </span>
             </div>
@@ -480,11 +495,14 @@ defineExpose({ reload: load })
 
           <!-- KPI 2: GitHub -->
           <article class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
-            <div class="flex items-start justify-between gap-1.5">
-              <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
-                {{ $t('cockpit.githubTitle', { days: data.range.days }) }}
-              </h2>
-              <span class="num shrink-0 rounded-md border border-default bg-elevated px-1.5 py-0.5 text-[10px] font-medium text-highlighted">
+            <div class="flex flex-wrap items-start justify-between gap-1.5">
+              <div class="flex min-w-0 items-center gap-1">
+                <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
+                  {{ $t('cockpit.githubTitle', { days: data.range.days }) }}
+                </h2>
+                <MetricHelp :text="$t('cockpit.githubHelp', { days: data.range.days })" />
+              </div>
+              <span class="num max-w-full shrink-0 truncate rounded-md border border-default bg-elevated px-1.5 py-0.5 text-[10px] font-medium text-highlighted">
                 {{ data.kpis.github.stars }} ★ / {{ data.kpis.github.forks }}F
               </span>
             </div>
@@ -502,11 +520,14 @@ defineExpose({ reload: load })
 
           <!-- KPI 3: Zero-Link Multiplier -->
           <article class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
-            <div class="flex items-start justify-between gap-1.5">
-              <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
-                {{ $t('cockpit.zeroLinkTitle') }}
-              </h2>
-              <span class="num shrink-0 rounded-md border border-default bg-elevated px-1.5 py-0.5 text-[10px] text-muted">
+            <div class="flex flex-wrap items-start justify-between gap-1.5">
+              <div class="flex min-w-0 items-center gap-1">
+                <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
+                  {{ $t('cockpit.zeroLinkTitle') }}
+                </h2>
+                <MetricHelp :text="$t('cockpit.zeroLinkHelp')" />
+              </div>
+              <span class="num max-w-full shrink-0 truncate rounded-md border border-default bg-elevated px-1.5 py-0.5 text-[10px] text-muted">
                 14d Referrers
               </span>
             </div>
@@ -531,11 +552,14 @@ defineExpose({ reload: load })
 
           <!-- KPI 4: Relay Today DAU + ASC Lag Notice -->
           <article class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
-            <div class="flex items-start justify-between gap-1.5">
-              <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
-                {{ $t('cockpit.relayTitle') }}
-              </h2>
-              <span class="num shrink-0 rounded-md border border-default bg-elevated px-1.5 py-0.5 text-[10px] text-muted">
+            <div class="flex flex-wrap items-start justify-between gap-1.5">
+              <div class="flex min-w-0 items-center gap-1">
+                <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
+                  {{ $t('cockpit.relayTitle') }}
+                </h2>
+                <MetricHelp :text="$t('cockpit.relayHelp')" />
+              </div>
+              <span class="num max-w-full shrink-0 truncate rounded-md border border-default bg-elevated px-1.5 py-0.5 text-[10px] text-muted">
                 {{ $t('cockpit.peak', { n: formatNum(data.kpis.relay.dauPeak) }) }}
               </span>
             </div>
@@ -616,11 +640,11 @@ defineExpose({ reload: load })
         <!-- Zero-Link Attribution & Funnel Summary Cards -->
         <div class="grid gap-3 lg:grid-cols-2">
           <section class="min-w-0 rounded-lg border border-default bg-default p-3 sm:p-4">
-            <header class="mb-2.5 flex items-center justify-between gap-2">
+            <header class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-xs font-semibold text-highlighted">
                 {{ $t('cockpit.zeroLinkBreakdown') }}
               </h3>
-              <span class="rounded-md border border-default bg-elevated px-2 py-0.5 text-[11px] text-[var(--brand)]">
+              <span class="max-w-full truncate rounded-md border border-default bg-elevated px-2 py-0.5 text-[11px] text-[var(--brand)]">
                 {{ $t('cockpit.officialAndSearch') }} / t.co
               </span>
             </header>
@@ -648,13 +672,25 @@ defineExpose({ reload: load })
           </section>
 
           <section class="min-w-0 rounded-lg border border-default bg-default p-3 sm:p-4">
-            <header class="mb-2.5 flex items-center justify-between gap-2">
-              <h3 class="text-xs font-semibold text-highlighted">
-                {{ $t('cockpit.funnelSummaryTitle') }}
-              </h3>
-              <span class="num text-[11px] text-muted">
-                {{ $t('cockpit.goalCompletions') }}: <b class="text-highlighted">{{ formatNum(data.funnelSummary.goalConversions) }}</b>
-              </span>
+            <header class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex min-w-0 items-center gap-1.5">
+                <h3 class="text-xs font-semibold text-highlighted">
+                  {{ $t('cockpit.funnelSummaryTitle') }}
+                </h3>
+                <MetricHelp :text="$t('cockpit.goalCompletionsHelp')" />
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+                <span class="num">
+                  {{ $t('cockpit.goalCompletions') }}:
+                  <b class="text-highlighted">{{ $t('cockpit.goalTriggersAndVisitors', {
+                    count: formatNum(data.funnelSummary.goalConversions),
+                    visitors: formatNum(data.funnelSummary.goalConvertingVisitors ?? 0),
+                  }) }}</b>
+                </span>
+                <UBadge v-if="(data.funnelSummary.goalCount ?? 0) > 0" size="xs" variant="subtle" color="neutral">
+                  {{ $t('cockpit.goalCountBadge', { n: data.funnelSummary.goalCount ?? 0 }) }}
+                </UBadge>
+              </div>
             </header>
             <div class="grid grid-cols-2 gap-2.5">
               <div class="min-w-0 rounded-lg border border-default bg-elevated/60 p-2.5">
@@ -696,6 +732,42 @@ defineExpose({ reload: load })
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div
+              v-if="data.funnelSummary.goalBreakdown?.length"
+              class="mt-2.5 rounded-lg border border-default bg-elevated/40 p-2.5"
+            >
+              <div class="mb-1.5 text-[11px] font-medium text-muted">
+                {{ $t('cockpit.goalBreakdownTitle', { start: data.range.startDay, end: data.range.endDay }) }}
+              </div>
+              <ul class="divide-y divide-default">
+                <li
+                  v-for="g in data.funnelSummary.goalBreakdown"
+                  :key="g.id"
+                  class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 text-xs first:pt-0 last:pb-0"
+                >
+                  <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span class="min-w-0 break-words font-medium text-highlighted">{{ g.name }}</span>
+                    <span class="font-mono-tight max-w-full truncate rounded bg-default px-1.5 py-0.5 text-[11px] text-muted">
+                      {{ g.type === 'event' ? '⚡' : '↗' }} {{ g.value }}
+                    </span>
+                  </div>
+                  <div class="num min-w-0 text-[11px] text-muted">
+                    <span class="font-semibold text-highlighted">{{ formatNum(g.visitors) }}</span>
+                    {{ $t('metric.visitors') }} ({{ formatPctRate(g.rate, 1) }}) · {{ $t('goals.triggersCount', { n: formatNum(g.conversions) }) }}
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div
+              v-else-if="(data.funnelSummary.goalCount ?? 0) === 0"
+              class="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-default bg-elevated/30 px-2.5 py-2 text-[11px] text-muted"
+            >
+              <span class="min-w-0 flex-1 break-words">{{ $t('cockpit.noGoalsHint') }}</span>
+              <UButton v-if="props.websiteId" size="xs" variant="link" class="shrink-0" @click="emit('goOverview')">
+                {{ $t('attribution.goConfigureGoals') }}
+              </UButton>
             </div>
           </section>
         </div>

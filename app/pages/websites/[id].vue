@@ -48,12 +48,15 @@ async function loadSite() {
   if (!isLoggedIn.value)
     return
   try {
-    const [w, o] = await Promise.all([
+    const [w, o, gRes] = await Promise.all([
       api<{ website: NonNullable<typeof website.value> }>(`/v1/websites/${id.value}`),
       api<{ sites: Array<{ active: number }> }>(`/v1/overview?websiteId=${encodeURIComponent(id.value)}`),
+      api<{ goals: GoalRow[] }>(`/v1/websites/${id.value}/goals`).catch(() => null),
     ])
     website.value = w.website
     active.value = o.sites[0]?.active || 0
+    if (gRes?.goals && siteGoals.value.length === 0)
+      siteGoals.value = gRes.goals
     void loadKeys()
   }
   catch { /* error ref set by api() */ }
@@ -383,10 +386,10 @@ useSeoMeta({
         </template>
 
         <RetentionHeatmap v-else-if="siteTab === 'retention'" :site-id="id" />
-        <AttributionPanel v-else-if="siteTab === 'attribution'" :site-id="id" :goals="siteGoals" />
+        <AttributionPanel v-else-if="siteTab === 'attribution'" :site-id="id" :goals="siteGoals" @go-overview="siteTab = 'overview'" />
         <ExperimentsPanel v-else-if="siteTab === 'experiments'" :website-id="id" :goals="siteGoals" />
         <VocPanel v-else-if="siteTab === 'voc'" :website-id="id" />
-        <GrowthCockpit v-else ref="cockpitRef" :website-id="id" :goals="siteGoals" />
+        <GrowthCockpit v-else ref="cockpitRef" :website-id="id" :goals="siteGoals" @go-overview="siteTab = 'overview'" />
 
         <ChannelIngestModal
           v-if="canCollect"

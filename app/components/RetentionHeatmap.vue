@@ -106,9 +106,14 @@ function heatStyle(rate: number | undefined) {
   <div class="space-y-3">
     <!-- Toolbar -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-xs font-semibold text-highlighted">
-        {{ $t('retention.title') }}
-      </h2>
+      <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <h2 class="text-xs font-semibold text-highlighted">
+          {{ $t('retention.title') }}
+        </h2>
+        <span v-if="data" class="num text-[11px] text-muted">
+          {{ data.startDay }} → {{ data.endDay }}
+        </span>
+      </div>
       <div class="flex flex-wrap items-center gap-1.5">
         <USelect v-model="range" :items="rangeOptions" size="xs" class="w-20" :aria-label="$t('cockpit.scopeLabel')" />
         <USelect v-model="granularity" :items="granularityOptions" size="xs" class="w-24" :aria-label="`${$t('retention.granularityDay')} / ${$t('retention.granularityWeek')}`" />
@@ -136,8 +141,9 @@ function heatStyle(rate: number | undefined) {
       <!-- DAU / WAU / MAU / Stickiness KPI Strip -->
       <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         <article class="min-w-0 rounded-lg border border-default bg-default p-3">
-          <div class="text-[11px] text-muted">
-            {{ $t('retention.dauToday') }}
+          <div class="flex flex-wrap items-center gap-1 text-[11px] text-muted">
+            <span>{{ $t('retention.dauToday') }}</span>
+            <MetricHelp :text="$t('retention.helpDau')" />
           </div>
           <div class="num mt-1 text-lg font-semibold text-highlighted">
             {{ formatNum(data.summary.dauToday) }}
@@ -160,24 +166,27 @@ function heatStyle(rate: number | undefined) {
           </div>
         </article>
         <article class="min-w-0 rounded-lg border border-default bg-default p-3">
-          <div class="text-[11px] text-muted">
-            {{ $t('retention.wau') }}
+          <div class="flex flex-wrap items-center gap-1 text-[11px] text-muted">
+            <span>{{ $t('retention.wau') }}</span>
+            <MetricHelp :text="$t('retention.helpWau')" />
           </div>
           <div class="num mt-1 text-lg font-semibold text-highlighted">
             {{ formatNum(data.summary.wau) }}
           </div>
         </article>
         <article class="min-w-0 rounded-lg border border-default bg-default p-3">
-          <div class="text-[11px] text-muted">
-            {{ $t('retention.mau') }}
+          <div class="flex flex-wrap items-center gap-1 text-[11px] text-muted">
+            <span>{{ $t('retention.mau') }}</span>
+            <MetricHelp :text="$t('retention.helpMau')" />
           </div>
           <div class="num mt-1 text-lg font-semibold text-highlighted">
             {{ formatNum(data.summary.mau) }}
           </div>
         </article>
         <article class="min-w-0 rounded-lg border border-default bg-default p-3">
-          <div class="text-[11px] text-muted">
-            {{ $t('retention.stickiness') }}
+          <div class="flex flex-wrap items-center gap-1 text-[11px] text-muted">
+            <span>{{ $t('retention.stickiness') }}</span>
+            <MetricHelp :text="$t('retention.helpStickiness')" />
           </div>
           <div class="num mt-1 text-lg font-semibold text-[var(--brand)]">
             {{ formatPctRate(data.summary.stickiness, 1) }}
@@ -202,10 +211,11 @@ function heatStyle(rate: number | undefined) {
 
       <!-- Cohort Retention Heatmap Matrix -->
       <section class="rounded-lg border border-default bg-default">
-        <header class="border-b border-default px-3 py-2">
+        <header class="flex items-center gap-1.5 border-b border-default px-3 py-2">
           <h3 class="text-xs font-semibold text-highlighted">
             {{ $t('retention.matrixTitle') }}
           </h3>
+          <MetricHelp :text="$t('retention.helpMatrix')" />
         </header>
         <div v-if="data.cohorts.length" class="overflow-x-auto">
           <table class="dt">

@@ -5,7 +5,8 @@ import { addDays, dayKeysBetween, diffDays, isValidDay, SERVER_TZ, siteTz, tzDay
 import { computeZeroLink } from './attribution'
 import { getStatsForSites } from './events'
 import { listExperiments } from './experiments'
-import { goalStats, listGoals } from './goals'
+import { goalStats, listGoals, matchSql } from './goals'
+import type { Goal } from './goals'
 import { pctChange } from './overview'
 import { queryVoc } from './voc'
 
@@ -36,6 +37,34 @@ function safeJsonArr(raw: string | null | undefined): unknown[] {
 function num(v: unknown): number {
   const n = Number(v)
   return Number.isFinite(n) ? n : 0
+}
+
+export interface GoalBreakdownRow {
+  id: string
+  name: string
+  type: 'path' | 'event'
+  value: string
+  conversions: number
+  visitors: number
+  rate: number
+}
+
+function buildGoalsOrPredicate(goals: Goal[]) {
+  const parts: string[] = []
+  const args: unknown[] = []
+  for (const g of goals) {
+    const m = matchSql(g.type, g.value)
+    parts.push(`(${m.sql})`)
+    args.push(...m.args)
+  }
+  return {
+    sql: `(${parts.join(' OR ')})`,
+    args,
+  }
+}
+
+function compareGoalBreakdown(a: GoalBreakdownRow, b: GoalBreakdownRow) {
+  return b.conversions - a.conversions || b.visitors - a.visitors || a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
 }
 
 export function buildCockpit(opts: {
@@ -298,8 +327,11 @@ export function buildCockpit(opts: {
 
   // --- 5. Site UV & Resonance Daily Chart ---
   const siteUvByDay = new Map<string, number>()
-  let siteTotals = { pageviews: 0, events: 0, visitors: 0 }
+  const siteTotals = { pageviews: 0, events: 0, visitors: 0 }
   let goalConversions = 0
+  let goalCount = 0
+  let goalConvertingVisitors = 0
+  let goalBreakdown: GoalBreakdownRow[] = []
 
   if (scopeId !== GLOBAL_SCOPE) {
     const dsRows = sqlite.prepare(`
@@ -321,8 +353,31 @@ export function buildCockpit(opts: {
     `).get(scopeId, startDay, endDay) as { uv: number }
     siteTotals.visitors = Number(uvRow?.uv || 0)
 
-    for (const g of listGoals(scopeId))
-      goalConversions += goalStats(scopeId, g, startDay, endDay, {}, siteTotals.visitors).conversions
+    const goals = listGoals(scopeId)
+    goalCount = goals.length
+    for (const g of goals) {
+      const st = goalStats(scopeId, g, startDay, endDay, {}, siteTotals.visitors)
+      goalConversions += st.conversions
+      goalBreakdown.push({
+        id: g.id,
+        name: g.name,
+        type: g.type,
+        value: g.value,
+        conversions: st.conversions,
+        visitors: st.visitors,
+        rate: st.rate,
+      })
+    }
+    if (goals.length > 0) {
+      const pred = buildGoalsOrPredicate(goals)
+      const convUvRow = sqlite.prepare(`
+        SELECT COUNT(DISTINCT visitor_id) AS uv
+        FROM events
+        WHERE website_id = ? AND day BETWEEN ? AND ? AND visitor_id IS NOT NULL AND ${pred.sql}
+      `).get(scopeId, startDay, endDay, ...pred.args) as { uv: number } | undefined
+      goalConvertingVisitors = Number(convUvRow?.uv || 0)
+    }
+    goalBreakdown.sort(compareGoalBreakdown)
   }
   else {
     const dsRows = sqlite.prepare(`
@@ -353,13 +408,41 @@ export function buildCockpit(opts: {
     `).get(startDay, endDay) as { uv: number }
     siteTotals.visitors = Number(uvRow?.uv || 0)
 
-    const siteIds = (sqlite.prepare('SELECT id FROM websites').all() as Array<{ id: string }>).map(s => s.id)
+    const siteIds = (sqlite.prepare('SELECT id FROM websites ORDER BY created_at ASC, id ASC').all() as Array<{ id: string }>).map(s => s.id)
     const statsBySite = getStatsForSites(siteIds, startDay, endDay)
+    const globalConvVisitors = new Set<string>()
     for (const sid of siteIds) {
       const siteUv = statsBySite.get(sid)?.visitors || 0
-      for (const g of listGoals(sid))
-        goalConversions += goalStats(sid, g, startDay, endDay, {}, siteUv).conversions
+      const goals = listGoals(sid)
+      goalCount += goals.length
+      if (!goals.length)
+        continue
+      for (const g of goals) {
+        const st = goalStats(sid, g, startDay, endDay, {}, siteUv)
+        goalConversions += st.conversions
+        goalBreakdown.push({
+          id: g.id,
+          name: g.name,
+          type: g.type,
+          value: g.value,
+          conversions: st.conversions,
+          visitors: st.visitors,
+          rate: st.rate,
+        })
+      }
+      const pred = buildGoalsOrPredicate(goals)
+      const convVisitorRows = sqlite.prepare(`
+        SELECT DISTINCT visitor_id AS visitorId
+        FROM events
+        WHERE website_id = ? AND day BETWEEN ? AND ? AND visitor_id IS NOT NULL AND ${pred.sql}
+      `).all(sid, startDay, endDay, ...pred.args) as Array<{ visitorId: string }>
+      for (const r of convVisitorRows)
+        globalConvVisitors.add(r.visitorId)
     }
+    goalConvertingVisitors = globalConvVisitors.size
+    goalBreakdown = goalBreakdown
+      .sort(compareGoalBreakdown)
+      .slice(0, 10)
   }
 
   const resonanceDays = dayKeysBetween(startDay, endDay)
@@ -462,6 +545,9 @@ export function buildCockpit(opts: {
       },
       siteTotals,
       goalConversions,
+      goalCount,
+      goalConvertingVisitors,
+      goalBreakdown,
     },
     experimentsSummary,
     vocSummary,

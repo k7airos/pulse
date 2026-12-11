@@ -259,22 +259,27 @@ watch(
   <div class="space-y-3">
     <!-- Header + Rollups -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex flex-wrap items-center gap-2">
-        <h2 class="text-xs font-semibold text-highlighted">
-          {{ $t('voc.title') }}
-        </h2>
-        <span class="num rounded-full border border-default bg-default px-2 py-0.5 text-[11px] text-muted">
-          {{ total }}
-        </span>
-        <UBadge
-          v-for="(cnt, key) in summary.bySentiment"
-          :key="`sent-${key}`"
-          size="xs"
-          variant="subtle"
-          :color="sentimentColor(String(key))"
-        >
-          {{ key }}: {{ cnt }}
-        </UBadge>
+      <div class="min-w-0 space-y-0.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-xs font-semibold text-highlighted">
+            {{ $t('voc.title') }}
+          </h2>
+          <span class="num rounded-full border border-default bg-default px-2 py-0.5 text-[11px] text-muted">
+            {{ total }}
+          </span>
+          <UBadge
+            v-for="(cnt, key) in summary.bySentiment"
+            :key="`sent-${key}`"
+            size="xs"
+            variant="subtle"
+            :color="sentimentColor(String(key))"
+          >
+            {{ key }}: {{ cnt }}
+          </UBadge>
+        </div>
+        <p class="min-w-0 break-words text-[11px] text-muted">
+          {{ $t('voc.subtitle') }}
+        </p>
       </div>
 
       <UButton

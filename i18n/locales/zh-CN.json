@@ -194,7 +194,12 @@
   "metric": {
     "pageviews": "PV",
     "events": "事件",
-    "visitors": "访客"
+    "visitors": "访客",
+    "helpPageviews": "页面被浏览的总次数，同一访客刷新或重复打开会累计。",
+    "helpVisitors": "去重后的独立访客数（UV），同一访客在时间范围内多次访问只计 1 人。",
+    "helpEvents": "自定义埋点事件（如点击下载、提交表单等）的累计触发总次数。",
+    "triggers": "次触发",
+    "convertingVisitors": "转化访客"
   },
   "delta": {
     "new": "—",
@@ -290,7 +295,12 @@
     "remove": "删除",
     "empty": "暂无目标",
     "emptyHint": "添加一个目标（某个事件或页面），查看有多少访客完成了它。",
-    "pathPlaceholder": "/pricing 或 /docs/*"
+    "pathPlaceholder": "/pricing 或 /docs/*",
+    "helpTitle": "目标转化口径",
+    "helpText": "统计时间范围内「任意路径」触发该目标的独立访客数（不限制前置步骤）。\n• 转化率 = 达成目标的独立访客 ÷ 同期全站访客\n• 触发次数 = 事件累计次数（同一访客多次触发会累加）\n• 与漏斗区别：漏斗要求按步骤顺序完成，因此同一事件在漏斗里的访客数通常 ≤ 目标转化。",
+    "triggersCount": "{n} 次触发",
+    "rateOfSite": "{visitors} / {total} 访客",
+    "subtitle": "任意路径触达即计入 · 展示达成访客、全站占比与总触发次数"
   },
   "funnels": {
     "title": "漏斗",
@@ -321,7 +331,18 @@
     "groupCountry": "国家/地区",
     "groupExperiment": "实验",
     "segments": "分组明细",
-    "noSegments": "暂无分组数据"
+    "noSegments": "暂无分组数据",
+    "helpTitle": "漏斗转化口径",
+    "helpText": "统计「严格按 1 → 2 → … 顺序」依次完成各步骤，且相邻两步间隔不超过时间窗口的独立访客数。\n• 跳步进入或超时的访客不会计入\n• 因此同一事件在漏斗中的人数通常 ≤ 左侧「目标转化」\n• 占首步 = 当前步访客 ÷ 第 1 步访客；较上步流失 = 1 − 当前步 ÷ 上一步",
+    "overallRate": "总转化 {rate}",
+    "stepStart": "起点 100%",
+    "fromFirstLabel": "占首步 {rate}",
+    "dropoffLabel": "较上步 −{rate}",
+    "visitorsUnit": "{n} 访客",
+    "colVisitors": "访客",
+    "colFromFirst": "占首步",
+    "colDropoff": "较上步流失",
+    "subtitle": "按步骤严格顺序统计 · 跳步或超时不计入"
   },
   "settings": {
     "title": "站点设置",
@@ -455,7 +476,16 @@
     "nodeUsers": "在线/DAU",
     "snapshotTime": "快照时间",
     "sourceKey": "来源标识",
-    "noRelayData": "暂无中继节点或快照数据，可通过右上角「外部接入」导入。"
+    "noRelayData": "暂无中继节点或快照数据，可通过右上角「外部接入」导入。",
+    "goalCompletionsHelp": "统计当前时间窗口内所有已配置目标的累计触发总次数（同一访客多次触发会累加，与概览页「目标转化」按独立访客统计不同）。下方展示去重访客数与各目标拆分。",
+    "goalTriggersAndVisitors": "{count} 次触发 · {visitors} 位访客",
+    "goalCountBadge": "{n} 个目标合计",
+    "goalBreakdownTitle": "站内目标明细（{start} → {end}）",
+    "noGoalsHint": "尚未配置站内目标。前往「概览 → 目标转化」添加后，可在此查看汇总与拆分。",
+    "appstoreHelp": "App Store Connect 报表通常滞后 {n} 天，因此统计窗口自动向前平移以保证完整日对比。",
+    "githubHelp": "u 代表近 {days} 天仓库去重独立访客数；右上角 Stars / Forks 为最新累计值。",
+    "zeroLinkHelp": "近 14 天 (直接访问 + 自然搜索) ÷ t.co 直链，衡量社媒口播/搜名带来的自然流量倍率。",
+    "relayHelp": "中继服务今日去重日活用户数（需通过外部接入上报中继数据）。"
   },
   "retention": {
     "title": "去重 DAU 与留存分析",
@@ -472,7 +502,12 @@
     "cohort": "队列日期",
     "size": "规模",
     "avgRow": "平均留存",
-    "empty": "暂无留存队列数据"
+    "empty": "暂无留存队列数据",
+    "helpDau": "最新一天内至少访问过 1 次的去重独立访客数。",
+    "helpWau": "近 7 天去重活跃访客总数。",
+    "helpMau": "近 30 天去重活跃访客总数。",
+    "helpStickiness": "DAU ÷ MAU，衡量月活访客每天回访的粘性（越高代表高频使用越强）。",
+    "helpMatrix": "每一行代表某天首次来站的新访客队列（规模 = 当日新访客数），D1/D7 表示第 1/7 天再次回访的比例。"
   },
   "attribution": {
     "title": "全渠道与零链接归因",
@@ -504,7 +539,21 @@
     "utmTerm": "Term",
     "utmContent": "Content",
     "noChannels": "暂无渠道归因数据",
-    "noUtm": "暂无 UTM 活动数据"
+    "noUtm": "暂无 UTM 活动数据",
+    "allGoalsSum": "全部目标合计",
+    "trafficOnly": "仅看流量（不统计转化）",
+    "noGoalBanner": "当前处于「仅看流量」模式，转化列暂不统计。请在右上角选择一个转化目标（或「全部目标合计」）查看各渠道转化贡献。",
+    "noGoalsConfigured": "当前站点尚未配置转化目标。点击下载等关键事件需先在「概览 → 目标转化」添加为目标，才能在此按渠道归因。",
+    "goConfigureGoals": "前往配置目标",
+    "activeGoalSummary": "当前转化口径：{goal} · 共 {visitors} 位转化访客（{count} 次触发）",
+    "modelHelpSession": "会话归因：将转化归功于触发转化那次访问的来源渠道",
+    "modelHelpFirstTouch": "首次触点：将转化归功于该访客历史上第一次访问本站的渠道",
+    "modelHelpLastNonDirect": "末次非直接：忽略「直接访问」，将转化归功于转化前最近一次外部渠道",
+    "zeroLinkHelp": "衡量社媒不挂链接（靠搜品牌名、主页 Bio 等）带来的隐藏自然流量：公式为 (直接访问 + 自然搜索) ÷ t.co 直链会话数。",
+    "convVisitors": "转化访客",
+    "convTriggers": "{n} 次",
+    "convUnselected": "未选目标",
+    "rateHelp": "转化率 = 该渠道转化访客 ÷ 该渠道总访客；下方灰字为该渠道归因到的目标总触发次数。"
   },
   "experiments": {
     "title": "X 实测与 A/B 实验",
@@ -554,7 +603,8 @@
     "deleted": "实验已删除",
     "start": "开始",
     "pause": "暂停",
-    "complete": "完成"
+    "complete": "完成",
+    "subtitle": "对比不同渠道或页面变体的曝光、点击与转化表现，自动计算提升幅度与 95% 统计显著性。"
   },
   "voc": {
     "title": "双社群与 VOC 反馈追踪",
@@ -605,7 +655,8 @@
     "empty": "暂无符合条件的 VOC 反馈",
     "created": "反馈已记录",
     "updated": "反馈状态已更新",
-    "deleted": "反馈已删除"
+    "deleted": "反馈已删除",
+    "subtitle": "集中收录多渠道用户反馈原话，按情感、分类、优先级与处理状态持续跟进。"
   },
   "ingest": {
     "trigger": "外部接入",

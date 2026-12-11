@@ -390,6 +390,37 @@ describe('F17 VOC & F18 External Channels + Growth Cockpit API', () => {
     expect(cock.funnelSummary.siteTotals.events).toBe(2)
     expect(cock.funnelSummary.siteTotals.visitors).toBe(2)
     expect(cock.funnelSummary.goalConversions).toBe(2)
+    expect(cock.funnelSummary.goalCount).toBe(2)
+    expect(cock.funnelSummary.goalConvertingVisitors).toBe(2)
+    expect(cock.funnelSummary.goalBreakdown).toHaveLength(2)
+    expect(cock.funnelSummary.goalBreakdown.map((g: { name: string, conversions: number, visitors: number, rate: number }) => ({
+      name: g.name,
+      conversions: g.conversions,
+      visitors: g.visitors,
+      rate: g.rate,
+    }))).toEqual(expect.arrayContaining([
+      { name: 'SignupA', conversions: 1, visitors: 1, rate: 1 },
+      { name: 'SignupB', conversions: 1, visitors: 1, rate: 1 },
+    ]))
+
+    // Site-scoped cockpit also returns goalCount, goalConvertingVisitors, and goalBreakdown
+    const siteACockRes = await fetch(`${srv.baseUrl}/v1/websites/${siteA.website.id}/cockpit?days=7&endDay=${clock.dayKey(0)}`, {
+      headers: { 'x-api-key': adminKey },
+    })
+    expect(siteACockRes.status).toBe(200)
+    const siteACock = await siteACockRes.json()
+    expect(siteACock.funnelSummary.goalConversions).toBe(1)
+    expect(siteACock.funnelSummary.goalCount).toBe(1)
+    expect(siteACock.funnelSummary.goalConvertingVisitors).toBe(1)
+    expect(siteACock.funnelSummary.goalBreakdown).toHaveLength(1)
+    expect(siteACock.funnelSummary.goalBreakdown[0]).toMatchObject({
+      name: 'SignupA',
+      type: 'event',
+      value: 'signup',
+      conversions: 1,
+      visitors: 1,
+      rate: 1,
+    })
 
     expect(cock.kpis.github.stars).toBe(520)
     expect(cock.kpis.github.forks).toBe(52)
@@ -536,5 +567,84 @@ describe('F17 VOC & F18 External Channels + Growth Cockpit API', () => {
     expect(cock.kpis.zeroLink.numerator).toBe(4)
     expect(cock.kpis.zeroLink.denominator).toBe(2)
     expect(cock.kpis.zeroLink.multiplier).toBeCloseTo(2, 4)
+  })
+
+  it('deduplicates goalConvertingVisitors across multiple goals and sorts goalBreakdown on site and global cockpit', async () => {
+    await initAdmin()
+    const siteA = (await (await fetch(`${srv.baseUrl}/v1/websites`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': adminKey },
+      body: JSON.stringify({ name: 'FunnelDedupA', timezone: 'UTC' }),
+    })).json()).website
+    const siteB = (await (await fetch(`${srv.baseUrl}/v1/websites`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': adminKey },
+      body: JSON.stringify({ name: 'FunnelDedupB', timezone: 'UTC' }),
+    })).json()).website
+
+    await fetch(`${srv.baseUrl}/v1/websites/${siteA.id}/goals`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': adminKey },
+      body: JSON.stringify({ name: 'VisitPricing', type: 'path', value: '/pricing' }),
+    })
+    await fetch(`${srv.baseUrl}/v1/websites/${siteA.id}/goals`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': adminKey },
+      body: JSON.stringify({ name: 'Signup', type: 'event', value: 'signup' }),
+    })
+    await fetch(`${srv.baseUrl}/v1/websites/${siteB.id}/goals`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': adminKey },
+      body: JSON.stringify({ name: 'Checkout', type: 'path', value: '/checkout' }),
+    })
+
+    // Visitor v1 hits /pricing twice and fires signup once on siteA (3 goal hits, 1 unique converting visitor)
+    // Visitor v2 only views / on siteA (0 conversions)
+    // Visitor v3 hits /checkout on siteB (1 goal hit, 1 unique converting visitor)
+    const batchRes = await fetch(`${srv.baseUrl}/v1/collect/batch`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': adminKey },
+      body: JSON.stringify({
+        items: [
+          { websiteId: siteA.publicId, visitorId: 'fd_v1', sessionId: 'fd_s1', type: 'pageview', path: '/pricing', ts: clock.tsAt(-1, 10, 0) },
+          { websiteId: siteA.publicId, visitorId: 'fd_v1', sessionId: 'fd_s1', type: 'pageview', path: '/pricing', ts: clock.tsAt(-1, 10, 1) },
+          { websiteId: siteA.publicId, visitorId: 'fd_v1', sessionId: 'fd_s1', type: 'event', name: 'signup', path: '/pricing', ts: clock.tsAt(-1, 10, 2) },
+          { websiteId: siteA.publicId, visitorId: 'fd_v2', sessionId: 'fd_s2', type: 'pageview', path: '/', ts: clock.tsAt(-1, 11, 0) },
+          { websiteId: siteB.publicId, visitorId: 'fd_v3', sessionId: 'fd_s3', type: 'pageview', path: '/checkout', ts: clock.tsAt(-1, 12, 0) },
+        ],
+      }),
+    })
+    expect(batchRes.status).toBe(202)
+
+    const siteCock = await (await fetch(`${srv.baseUrl}/v1/websites/${siteA.id}/cockpit?days=7&endDay=${clock.dayKey(0)}`, {
+      headers: { 'x-api-key': adminKey },
+    })).json()
+    expect(siteCock.funnelSummary.goalCount).toBe(2)
+    expect(siteCock.funnelSummary.goalConversions).toBe(3)
+    expect(siteCock.funnelSummary.goalConvertingVisitors).toBe(1)
+    expect(siteCock.funnelSummary.goalBreakdown.map((g: { name: string, conversions: number, visitors: number, rate: number }) => ({
+      name: g.name,
+      conversions: g.conversions,
+      visitors: g.visitors,
+      rate: g.rate,
+    }))).toEqual([
+      { name: 'VisitPricing', conversions: 2, visitors: 1, rate: 0.5 },
+      { name: 'Signup', conversions: 1, visitors: 1, rate: 0.5 },
+    ])
+
+    const globalCock = await (await fetch(`${srv.baseUrl}/v1/cockpit?days=7&endDay=${clock.dayKey(0)}`, {
+      headers: { 'x-api-key': adminKey },
+    })).json()
+    expect(globalCock.funnelSummary.goalCount).toBe(3)
+    expect(globalCock.funnelSummary.goalConversions).toBe(4)
+    expect(globalCock.funnelSummary.goalConvertingVisitors).toBe(2)
+    expect(globalCock.funnelSummary.goalBreakdown.map((g: { name: string, conversions: number }) => ({
+      name: g.name,
+      conversions: g.conversions,
+    }))).toEqual([
+      { name: 'VisitPricing', conversions: 2 },
+      { name: 'Checkout', conversions: 1 },
+      { name: 'Signup', conversions: 1 },
+    ])
   })
 })

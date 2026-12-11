@@ -9,7 +9,7 @@ export interface GoalRow {
   rate: number
 }
 
-const props = defineProps<{ goals: GoalRow[], readonly?: boolean }>()
+const props = defineProps<{ goals: GoalRow[], totalVisitors?: number, readonly?: boolean }>()
 const emit = defineEmits<{
   create: [goal: { name: string, type: 'path' | 'event', value: string }]
   remove: [id: string]
@@ -39,6 +39,8 @@ function submit() {
 }
 
 function pct(r: number) {
+  if (!Number.isFinite(r))
+    return '0%'
   return `${(Math.round(r * 1000) / 10).toString()}%`
 }
 const maxRate = computed(() => Math.max(...props.goals.map(g => g.rate), 0.0001))
@@ -46,11 +48,19 @@ const maxRate = computed(() => Math.max(...props.goals.map(g => g.rate), 0.0001)
 
 <template>
   <section class="min-w-0 rounded-lg border border-default bg-default">
-    <header class="flex min-h-10 items-center justify-between border-b border-default px-3 py-1.5">
-      <h2 class="text-xs font-semibold text-highlighted">
-        {{ $t('goals.title') }}
-      </h2>
-      <UButton v-if="!readonly" size="xs" variant="soft" color="neutral" icon="i-lucide-plus" @click="adding = !adding">
+    <header class="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-default px-3 py-2">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-1.5">
+          <h2 class="text-xs font-semibold text-highlighted">
+            {{ $t('goals.title') }}
+          </h2>
+          <MetricHelp :title="$t('goals.helpTitle')" :text="$t('goals.helpText')" />
+        </div>
+        <p class="mt-0.5 text-[11px] leading-snug text-muted">
+          {{ $t('goals.subtitle') }}
+        </p>
+      </div>
+      <UButton v-if="!readonly" size="xs" variant="soft" color="neutral" icon="i-lucide-plus" class="shrink-0" @click="adding = !adding">
         {{ $t('goals.add') }}
       </UButton>
     </header>
@@ -72,13 +82,21 @@ const maxRate = computed(() => Math.max(...props.goals.map(g => g.rate), 0.0001)
 
     <ul v-if="goals.length" class="divide-y divide-default">
       <li v-for="g in goals" :key="g.id" class="group relative px-3 py-2">
-        <div class="flex items-baseline justify-between gap-3">
-          <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <div class="min-w-0 max-w-full">
             <span class="break-all text-[13px] font-medium text-highlighted">{{ g.name }}</span>
             <span class="font-mono-tight ml-2 break-all text-[11px] text-muted">{{ g.type === 'event' ? '⚡' : '↗' }} {{ g.value }}</span>
           </div>
-          <div class="flex shrink-0 items-baseline gap-3">
-            <span class="num text-xs text-muted">{{ formatNum(g.visitors) }} {{ $t('metric.visitors') }}</span>
+          <div class="ml-auto flex max-w-full flex-wrap items-baseline justify-end gap-x-2.5 gap-y-0.5">
+            <span class="num text-[11px] text-muted">
+              <template v-if="totalVisitors && totalVisitors > 0">
+                {{ $t('goals.rateOfSite', { visitors: formatNum(g.visitors), total: formatNum(totalVisitors) }) }}
+              </template>
+              <template v-else>
+                {{ formatNum(g.visitors) }} {{ $t('metric.visitors') }}
+              </template>
+              <span class="opacity-75"> · {{ $t('goals.triggersCount', { n: formatNum(g.conversions) }) }}</span>
+            </span>
             <span class="num text-sm font-semibold text-highlighted">{{ pct(g.rate) }}</span>
             <UButton
               v-if="!readonly"

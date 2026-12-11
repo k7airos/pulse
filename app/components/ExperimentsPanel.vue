@@ -362,13 +362,18 @@ watch(() => [props.websiteId, statusFilter.value], () => void loadExperiments(),
   <div class="space-y-3">
     <!-- Toolbar -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <h2 class="text-xs font-semibold text-highlighted">
-          {{ $t('experiments.title') }}
-        </h2>
-        <USelect v-model="statusFilter" :items="statusFilterItems" size="xs" class="w-32" :aria-label="$t('experiments.status')" />
+      <div class="min-w-0 space-y-0.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-xs font-semibold text-highlighted">
+            {{ $t('experiments.title') }}
+          </h2>
+          <USelect v-model="statusFilter" :items="statusFilterItems" size="xs" class="w-32" :aria-label="$t('experiments.status')" />
+        </div>
+        <p class="min-w-0 break-words text-[11px] text-muted">
+          {{ $t('experiments.subtitle') }}
+        </p>
       </div>
-      <div class="flex items-center gap-1.5">
+      <div class="flex flex-wrap items-center gap-1.5">
         <UButton
           v-if="canCollect && selectedExperiment"
           size="xs"

@@ -194,7 +194,12 @@
   "metric": {
     "pageviews": "PV",
     "events": "Events",
-    "visitors": "Visitors"
+    "visitors": "Visitors",
+    "helpPageviews": "Total page loads; repeated views by the same visitor are counted.",
+    "helpVisitors": "Deduplicated unique visitors (UV) within the selected date range.",
+    "helpEvents": "Total count of custom tracked events (e.g. download clicks, signups).",
+    "triggers": "triggers",
+    "convertingVisitors": "Converted visitors"
   },
   "delta": {
     "new": "—",
@@ -290,7 +295,12 @@
     "remove": "Delete",
     "empty": "No goals",
     "emptyHint": "Add a goal (an event or a page) to see how many visitors complete it.",
-    "pathPlaceholder": "/pricing or /docs/*"
+    "pathPlaceholder": "/pricing or /docs/*",
+    "helpTitle": "How Goals are counted",
+    "helpText": "Counts unique visitors who trigger this goal from any path (no prior steps required).\n• Rate = Goal visitors ÷ Total site visitors\n• Triggers = Total matching hits (repeat hits by the same visitor add up)\n• vs Funnels: Funnels require strict step order, so funnel step visitors are typically ≤ goal visitors.",
+    "triggersCount": "{n} triggers",
+    "rateOfSite": "{visitors} / {total} visitors",
+    "subtitle": "Any-path completion · visitors, share of site visitors & total triggers"
   },
   "funnels": {
     "title": "Funnels",
@@ -321,7 +331,18 @@
     "groupCountry": "Country",
     "groupExperiment": "Experiment",
     "segments": "Segmented breakdown",
-    "noSegments": "No segment data"
+    "noSegments": "No segment data",
+    "helpTitle": "How Funnels are counted",
+    "helpText": "Counts unique visitors completing steps strictly in order (1 → 2 → …) within the max step interval.\n• Skipped steps or timeouts are excluded, so counts are usually ≤ Goals for the same event.\n• Of step 1 = step visitors ÷ step 1 visitors; Step drop = 1 − current ÷ previous.",
+    "overallRate": "Overall {rate}",
+    "stepStart": "Start 100%",
+    "fromFirstLabel": "{rate} of #1",
+    "dropoffLabel": "−{rate} vs prev",
+    "visitorsUnit": "{n} visitors",
+    "colVisitors": "Visitors",
+    "colFromFirst": "Of #1",
+    "colDropoff": "Step drop",
+    "subtitle": "Strict sequential order · skips & timeouts excluded"
   },
   "settings": {
     "title": "Site settings",
@@ -455,7 +476,16 @@
     "nodeUsers": "Online/DAU",
     "snapshotTime": "Snapshot Time",
     "sourceKey": "Source Key",
-    "noRelayData": "No relay nodes or snapshots yet. Use Ingest Data to import external metrics."
+    "noRelayData": "No relay nodes or snapshots yet. Use Ingest Data to import external metrics.",
+    "goalCompletionsHelp": "Sum of trigger counts across all configured goals in this date range (repeat triggers by the same visitor add up). Deduplicated visitors and per-goal rows are shown below.",
+    "goalTriggersAndVisitors": "{count} triggers · {visitors} visitors",
+    "goalCountBadge": "{n} goals total",
+    "goalBreakdownTitle": "Site goal breakdown ({start} → {end})",
+    "noGoalsHint": "No site goals yet. Add goals under Overview → Goals to see their summary here.",
+    "appstoreHelp": "App Store Connect reports lag by {n} day(s), so the window shifts back for complete-day comparison.",
+    "githubHelp": "u = unique repository visitors over {days}d; Stars and Forks are latest cumulative totals.",
+    "zeroLinkHelp": "14-day ratio of (Direct + Organic Search) ÷ t.co referrals to measure word-of-mouth lift.",
+    "relayHelp": "Today's deduplicated active relay users (populated via external ingest)."
   },
   "retention": {
     "title": "Deduplicated DAU & Retention",
@@ -472,7 +502,12 @@
     "cohort": "Cohort",
     "size": "Size",
     "avgRow": "Average",
-    "empty": "No cohort retention data yet"
+    "empty": "No cohort retention data yet",
+    "helpDau": "Unique visitors active on the latest day.",
+    "helpWau": "Unique active visitors over the last 7 days.",
+    "helpMau": "Unique active visitors over the last 30 days.",
+    "helpStickiness": "DAU ÷ MAU — share of monthly visitors returning daily.",
+    "helpMatrix": "Each row is a cohort of first-time visitors on that day; D1/D7 shows the share returning after 1/7 days."
   },
   "attribution": {
     "title": "Omni-Channel & Zero-Link Attribution",
@@ -504,7 +539,21 @@
     "utmTerm": "Term",
     "utmContent": "Content",
     "noChannels": "No channel attribution data yet",
-    "noUtm": "No UTM campaign data yet"
+    "noUtm": "No UTM campaign data yet",
+    "allGoalsSum": "All goals combined",
+    "trafficOnly": "Traffic only (no goal)",
+    "noGoalBanner": "Traffic-only mode is active; conversions are not calculated. Choose a goal (or All goals combined) above to attribute conversions.",
+    "noGoalsConfigured": "No conversion goals configured yet. Add key actions (such as download clicks) under Overview → Goals to attribute them by channel.",
+    "goConfigureGoals": "Configure goals",
+    "activeGoalSummary": "Goal: {goal} · {visitors} converted visitors ({count} triggers)",
+    "modelHelpSession": "Session: credits the channel of the session where the conversion occurred",
+    "modelHelpFirstTouch": "First touch: credits the visitor's very first acquisition channel",
+    "modelHelpLastNonDirect": "Last non-direct: ignores direct visits and credits the most recent external channel",
+    "zeroLinkHelp": "Measures dark-social and brand-search lift from zero-link posts: (Direct + Organic Search) ÷ t.co referral sessions.",
+    "convVisitors": "Conv. visitors",
+    "convTriggers": "{n} hits",
+    "convUnselected": "No goal",
+    "rateHelp": "Conv. rate = converted visitors ÷ channel visitors; subtext shows total attributed trigger count."
   },
   "experiments": {
     "title": "X & A/B Experiments",
@@ -554,7 +603,8 @@
     "deleted": "Experiment deleted",
     "start": "Start",
     "pause": "Pause",
-    "complete": "Complete"
+    "complete": "Complete",
+    "subtitle": "Compare variant exposures, clicks, and conversions with automated lift and 95% statistical significance."
   },
   "voc": {
     "title": "Community & VOC Feedback",
@@ -605,7 +655,8 @@
     "empty": "No matching VOC feedback items",
     "created": "Feedback recorded",
     "updated": "Feedback updated",
-    "deleted": "Feedback deleted"
+    "deleted": "Feedback deleted",
+    "subtitle": "Capture verbatim user feedback across channels and track sentiment, category, priority, and status."
   },
   "ingest": {
     "trigger": "Ingest Data",

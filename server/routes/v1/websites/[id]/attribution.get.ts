@@ -29,6 +29,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'source must be site|github|combined' })
 
   const goalId = parseOptionalStringParam(q.goalId, 'goalId')
+  const allGoalsRaw = parseOptionalStringParam(q.allGoals, 'allGoals')
+  const allGoals = allGoalsRaw === '1' || allGoalsRaw === 'true'
 
   return {
     startDay,
@@ -38,6 +40,7 @@ export default defineEventHandler(async (event) => {
       endDay,
       model: modelRaw as AttributionModel,
       goalId,
+      allGoals,
       source: sourceRaw as ZeroLinkSource,
       filters: parseFilters(q),
       zeroLinkNumerator: splitCsvParam(q.zeroLinkNumerator, 'zeroLinkNumerator'),
