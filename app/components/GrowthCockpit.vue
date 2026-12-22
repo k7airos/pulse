@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { GoalRow } from '~/components/GoalsPanel.vue'
 import type { DualAxisPoint, ResonanceSeries } from '~/utils/cockpit'
 import { formatMultiplier, formatPctRate, safeNum } from '~/utils/cockpit'
 
@@ -31,6 +30,7 @@ interface RelaySnapshot {
 interface CockpitPayload {
   scopeId: string
   range: { days: number, startDay: string, endDay: string }
+  sources: string[]
   header: {
     title: string
     nodesOnline: number
@@ -108,6 +108,7 @@ interface CockpitPayload {
     goalCount?: number
     goalBreakdown?: Array<{
       id: string
+      site?: string
       name: string
       type: 'path' | 'event'
       value: string
@@ -126,20 +127,7 @@ interface CockpitPayload {
   }
 }
 
-const props = withDefaults(defineProps<{
-  websiteId?: string | null
-  goals?: GoalRow[]
-  initialDays?: number
-}>(), {
-  websiteId: null,
-  goals: () => [],
-  initialDays: 7,
-})
-
-const emit = defineEmits<{
-  loaded: [payload: CockpitPayload]
-  goOverview: []
-}>()
+const props = defineProps<{ websiteId?: string | null }>()
 
 const { t, locale } = useI18n()
 const { formatNum } = useFormat()
@@ -147,7 +135,7 @@ const { api, scopes, error } = usePulseAdmin()
 
 const canCollect = computed(() => scopes.value.includes('collect') || scopes.value.includes('admin'))
 
-const days = ref<number>(props.initialDays)
+const days = ref<number>(7)
 const activeTab = ref<'relay' | 'funnel' | 'experiments' | 'voc'>('funnel')
 const chartMode = ref<'asc' | 'github' | 'resonance'>('asc')
 const loading = ref(false)
@@ -168,9 +156,7 @@ async function load() {
     const endpoint = props.websiteId
       ? `/v1/websites/${encodeURIComponent(props.websiteId)}/cockpit?days=${days.value}`
       : `/v1/cockpit?days=${days.value}`
-    const res = await api<CockpitPayload>(endpoint)
-    data.value = res
-    emit('loaded', res)
+    data.value = await api<CockpitPayload>(endpoint)
   }
   catch (e: unknown) {
     localError.value = error.value || (e instanceof Error ? e.message : t('errors.requestFailed'))
@@ -205,11 +191,37 @@ const patrolText = computed(() => {
   return t('cockpit.patrolUnknown')
 })
 
+// 没接过数据的渠道不出现，免得一屏都是 0
+const has = computed(() => {
+  const [appstore, github, relay] = ['appstore', 'github', 'relay'].map(c => !!data.value?.sources.includes(c))
+  const z = data.value?.zeroLinkDetails
+  return {
+    any: appstore || github || relay,
+    appstore,
+    github,
+    relay,
+    zeroLink: !!z && [z.site, z.github14d, z.combined].some(d => d.denominator > 0),
+  }
+})
+const tabs = computed(() => [
+  ...(has.value.relay ? [{ key: 'relay' as const, label: t('cockpit.tabRelay') }] : []),
+  { key: 'funnel' as const, label: t('cockpit.tabFunnel') },
+  { key: 'experiments' as const, label: t('cockpit.tabExperiments') },
+  { key: 'voc' as const, label: t('cockpit.tabVoc') },
+])
+const tab = computed(() => tabs.value.some(x => x.key === activeTab.value) ? activeTab.value : 'funnel')
+const chartPills = computed(() => [
+  ...(has.value.appstore ? [{ key: 'asc' as const, label: t('cockpit.chartAsc') }] : []),
+  ...(has.value.github ? [{ key: 'github' as const, label: t('cockpit.chartGithub') }] : []),
+  ...(has.value.any ? [{ key: 'resonance' as const, label: t('cockpit.chartResonance') }] : []),
+])
+const chart = computed(() => chartPills.value.find(x => x.key === chartMode.value)?.key ?? chartPills.value[0]?.key)
+
 const dualPoints = computed<DualAxisPoint[]>(() => {
   const charts = data.value?.charts
   if (!charts)
     return []
-  if (chartMode.value === 'github') {
+  if (chart.value === 'github') {
     return charts.githubDaily.map(r => ({
       label: r.day,
       barValue: r.visitors,
@@ -228,9 +240,9 @@ const resonanceSeries = computed<ResonanceSeries[]>(() => {
   const rows = data.value?.charts.resonanceDaily || []
   return [
     { key: 'siteUv', label: t('cockpit.siteUv'), color: 'var(--brand)', values: rows.map(r => r.siteUv) },
-    { key: 'appstoreDownloads', label: t('cockpit.appstoreDownloads'), color: '#3b82f6', values: rows.map(r => r.appstoreDownloads) },
-    { key: 'relayDau', label: t('cockpit.relayDau'), color: 'var(--pulse-up)', values: rows.map(r => r.relayDau) },
-    { key: 'githubVisitors', label: t('cockpit.githubVisitors'), color: '#f59e0b', values: rows.map(r => r.githubVisitors) },
+    ...(has.value.appstore ? [{ key: 'appstoreDownloads', label: t('cockpit.appstoreDownloads'), color: '#3b82f6', values: rows.map(r => r.appstoreDownloads) }] : []),
+    ...(has.value.relay ? [{ key: 'relayDau', label: t('cockpit.relayDau'), color: 'var(--pulse-up)', values: rows.map(r => r.relayDau) }] : []),
+    ...(has.value.github ? [{ key: 'githubVisitors', label: t('cockpit.githubVisitors'), color: '#f59e0b', values: rows.map(r => r.githubVisitors) }] : []),
   ]
 })
 
@@ -244,8 +256,6 @@ function nodeField(item: Record<string, unknown>, keys: string[], fallback = '�
   }
   return fallback
 }
-
-defineExpose({ reload: load })
 </script>
 
 <template>
@@ -256,10 +266,10 @@ defineExpose({ reload: load })
         <div class="min-w-0 flex-1 space-y-1.5">
           <div class="flex min-w-0 flex-wrap items-center gap-2">
             <h1 class="min-w-0 max-w-full truncate text-base font-semibold text-highlighted">
-              {{ data?.header.title || $t('cockpit.title') }}
+              {{ $t('cockpit.title') }}
             </h1>
             <span
-              v-if="data"
+              v-if="data && has.relay"
               class="num inline-flex items-center gap-1.5 rounded-full border border-default bg-elevated px-2.5 py-0.5 text-[11px] font-medium text-highlighted"
             >
               <span
@@ -271,7 +281,7 @@ defineExpose({ reload: load })
             </span>
           </div>
 
-          <div v-if="data" class="flex flex-wrap items-center gap-1.5">
+          <div v-if="data && has.relay" class="flex flex-wrap items-center gap-1.5">
             <span class="inline-flex items-center gap-1 rounded-full border border-default bg-elevated px-2.5 py-0.5 text-[11px] text-highlighted">
               <span class="size-1.5 rounded-full bg-[#3b82f6]" aria-hidden="true" />
               {{ patrolText }}
@@ -292,15 +302,10 @@ defineExpose({ reload: load })
             </span>
           </div>
 
-          <p v-if="data" class="num text-[11px] text-muted">
-            <template v-if="data.header.latestSnapshotAt">
-              {{ $t('cockpit.latestSnapshot') }}: {{ fmtTs(data.header.latestSnapshotAt) }}
-              <template v-if="data.header.compareSnapshotAt">
-                · {{ $t('cockpit.compareSnapshot') }}: {{ fmtTs(data.header.compareSnapshotAt) }}
-              </template>
-            </template>
-            <template v-else>
-              {{ $t('cockpit.noSnapshot') }}
+          <p v-if="data?.header.latestSnapshotAt" class="num text-[11px] text-muted">
+            {{ $t('cockpit.latestSnapshot') }}: {{ fmtTs(data.header.latestSnapshotAt) }}
+            <template v-if="data.header.compareSnapshotAt">
+              · {{ $t('cockpit.compareSnapshot') }}: {{ fmtTs(data.header.compareSnapshotAt) }}
             </template>
           </p>
         </div>
@@ -330,39 +335,17 @@ defineExpose({ reload: load })
         </div>
       </div>
 
-      <!-- 4 Sub-Tabs: MUST be native <button type="button"> for role="button" selector parity -->
+      <!-- Sub-tabs: native <button type="button"> for role="button" selector parity -->
       <nav class="mt-3 flex items-center gap-1 overflow-x-auto border-b border-default">
         <button
+          v-for="x in tabs"
+          :key="x.key"
           type="button"
           class="shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--family-focus)]"
-          :class="activeTab === 'relay' ? 'border-[var(--brand)] text-[var(--brand)] font-semibold' : 'border-transparent text-muted hover:text-highlighted'"
-          @click="activeTab = 'relay'"
+          :class="tab === x.key ? 'border-[var(--brand)] text-[var(--brand)] font-semibold' : 'border-transparent text-muted hover:text-highlighted'"
+          @click="activeTab = x.key"
         >
-          {{ $t('cockpit.tabRelay') }}
-        </button>
-        <button
-          type="button"
-          class="shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--family-focus)]"
-          :class="activeTab === 'funnel' ? 'border-[var(--brand)] text-[var(--brand)] font-semibold' : 'border-transparent text-muted hover:text-highlighted'"
-          @click="activeTab = 'funnel'"
-        >
-          {{ $t('cockpit.tabFunnel') }}
-        </button>
-        <button
-          type="button"
-          class="shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--family-focus)]"
-          :class="activeTab === 'experiments' ? 'border-[var(--brand)] text-[var(--brand)] font-semibold' : 'border-transparent text-muted hover:text-highlighted'"
-          @click="activeTab = 'experiments'"
-        >
-          {{ $t('cockpit.tabExperiments') }}
-        </button>
-        <button
-          type="button"
-          class="shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--family-focus)]"
-          :class="activeTab === 'voc' ? 'border-[var(--brand)] text-[var(--brand)] font-semibold' : 'border-transparent text-muted hover:text-highlighted'"
-          @click="activeTab = 'voc'"
-        >
-          {{ $t('cockpit.tabVoc') }}
+          {{ x.label }}
         </button>
       </nav>
     </section>
@@ -375,7 +358,7 @@ defineExpose({ reload: load })
 
     <template v-else-if="data">
       <!-- TAB 1: RELAY NODES -->
-      <div v-if="activeTab === 'relay'" class="space-y-3">
+      <div v-if="tab === 'relay'" class="space-y-3">
         <section class="rounded-lg border border-default bg-default">
           <header class="flex items-center justify-between border-b border-default px-3.5 py-2.5">
             <h2 class="text-xs font-semibold text-highlighted">
@@ -464,11 +447,15 @@ defineExpose({ reload: load })
       </div>
 
       <!-- TAB 2: FULL-FUNNEL (DEFAULT) -->
-      <div v-else-if="activeTab === 'funnel'" class="space-y-3">
-        <!-- 2x2 KPI Summary Grid -->
-        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+      <div v-else-if="tab === 'funnel'" class="space-y-3">
+        <p v-if="!has.any" class="rounded-lg border border-dashed border-default px-4 py-6 text-center text-xs text-muted">
+          {{ $t('cockpit.noSources') }}
+        </p>
+
+        <!-- KPI cards, only for connected sources -->
+        <div v-if="has.any || has.zeroLink" class="grid gap-2.5 sm:gap-3 [&:has(>:nth-child(2))]:grid-cols-2">
           <!-- KPI 1: App Store -->
-          <article class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
+          <article v-if="has.appstore" class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
             <div class="flex flex-wrap items-start justify-between gap-1.5">
               <div class="flex min-w-0 items-center gap-1">
                 <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
@@ -490,11 +477,12 @@ defineExpose({ reload: load })
               <span>{{ $t('cockpit.impressions') }} {{ formatNum(data.kpis.appstore.impressions) }}</span>
               <DeltaChip :change="data.kpis.appstore.impressionsDeltaPct" />
               <span>· {{ $t('cockpit.conversion') }} {{ formatPctRate(data.kpis.appstore.conversionRate, 1) }}</span>
+              <span>· {{ $t('cockpit.lagNotice', { n: data.kpis.appstore.lagDays }) }}</span>
             </p>
           </article>
 
           <!-- KPI 2: GitHub -->
-          <article class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
+          <article v-if="has.github" class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
             <div class="flex flex-wrap items-start justify-between gap-1.5">
               <div class="flex min-w-0 items-center gap-1">
                 <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
@@ -519,7 +507,7 @@ defineExpose({ reload: load })
           </article>
 
           <!-- KPI 3: Zero-Link Multiplier -->
-          <article class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
+          <article v-if="has.zeroLink" class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
             <div class="flex flex-wrap items-start justify-between gap-1.5">
               <div class="flex min-w-0 items-center gap-1">
                 <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
@@ -550,8 +538,8 @@ defineExpose({ reload: load })
             </p>
           </article>
 
-          <!-- KPI 4: Relay Today DAU + ASC Lag Notice -->
-          <article class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
+          <!-- KPI 4: Relay Today DAU -->
+          <article v-if="has.relay" class="min-w-0 rounded-lg border border-default bg-default p-2.5 sm:p-3.5">
             <div class="flex flex-wrap items-start justify-between gap-1.5">
               <div class="flex min-w-0 items-center gap-1">
                 <h2 class="min-w-0 text-[11px] font-medium leading-4 text-muted sm:text-xs">
@@ -569,63 +557,46 @@ defineExpose({ reload: load })
               </span>
               <DeltaChip :change="data.kpis.relay.dauDeltaPct" />
             </div>
-            <p class="num mt-1.5 truncate text-[11px] text-muted">
-              {{ $t('cockpit.lagNotice', { n: data.kpis.relay.ascLagDays ?? data.kpis.appstore.lagDays }) }}
-            </p>
           </article>
         </div>
 
         <!-- Switchable Dual-Axis / 3-End Resonance Chart Card -->
-        <section class="rounded-lg border border-default bg-default p-3 sm:p-4">
+        <section v-if="chart" class="rounded-lg border border-default bg-default p-3 sm:p-4">
           <div class="mb-3 space-y-2">
             <div>
               <h2 class="text-xs font-semibold text-highlighted sm:text-sm">
-                {{ chartMode === 'asc' ? $t('cockpit.chartAscTitle') : chartMode === 'github' ? $t('cockpit.chartGithubTitle') : $t('cockpit.chartResonanceTitle') }}
+                {{ chart === 'asc' ? $t('cockpit.chartAscTitle') : chart === 'github' ? $t('cockpit.chartGithubTitle') : $t('cockpit.chartResonanceTitle') }}
               </h2>
               <p class="mt-0.5 text-[11px] text-muted">
-                {{ chartMode === 'asc' ? $t('cockpit.chartAscSub', { days: data.range.days }) : chartMode === 'github' ? $t('cockpit.chartGithubSub') : $t('cockpit.chartResonanceSub') }}
+                {{ chart === 'asc' ? $t('cockpit.chartAscSub', { days: data.range.days }) : chart === 'github' ? $t('cockpit.chartGithubSub') : $t('cockpit.chartResonanceSub') }}
               </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
               <button
+                v-for="x in chartPills"
+                :key="x.key"
                 type="button"
                 class="family-action cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
-                :class="chartMode === 'asc' ? 'border-[var(--brand)] bg-[var(--brand-wash)] text-[var(--brand)]' : 'border-default bg-default text-muted hover:text-highlighted'"
-                @click="chartMode = 'asc'"
+                :class="chart === x.key ? 'border-[var(--brand)] bg-[var(--brand-wash)] text-[var(--brand)]' : 'border-default bg-default text-muted hover:text-highlighted'"
+                @click="chartMode = x.key"
               >
-                {{ $t('cockpit.chartAsc') }}
-              </button>
-              <button
-                type="button"
-                class="family-action cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
-                :class="chartMode === 'github' ? 'border-[var(--brand)] bg-[var(--brand-wash)] text-[var(--brand)]' : 'border-default bg-default text-muted hover:text-highlighted'"
-                @click="chartMode = 'github'"
-              >
-                {{ $t('cockpit.chartGithub') }}
-              </button>
-              <button
-                type="button"
-                class="family-action cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
-                :class="chartMode === 'resonance' ? 'border-[var(--brand)] bg-[var(--brand-wash)] text-[var(--brand)]' : 'border-default bg-default text-muted hover:text-highlighted'"
-                @click="chartMode = 'resonance'"
-              >
-                {{ $t('cockpit.chartResonance') }}
+                {{ x.label }}
               </button>
             </div>
           </div>
 
           <DualAxisChart
-            v-if="chartMode !== 'resonance'"
+            v-if="chart !== 'resonance'"
             mode="dual"
-            :chart-key="chartMode"
+            :chart-key="chart"
             :points="dualPoints"
-            :bar-label="chartMode === 'asc' ? $t('cockpit.downloads') : $t('cockpit.githubVisitors')"
-            :line-label="chartMode === 'asc' ? $t('cockpit.impressions') : $t('cockpit.stars')"
-            :bar-color="chartMode === 'asc' ? '#3b82f6' : 'var(--brand)'"
-            :line-color="chartMode === 'asc' ? 'var(--brand)' : '#10b981'"
+            :bar-label="chart === 'asc' ? $t('cockpit.downloads') : $t('cockpit.githubVisitors')"
+            :line-label="chart === 'asc' ? $t('cockpit.impressions') : $t('cockpit.stars')"
+            :bar-color="chart === 'asc' ? '#3b82f6' : 'var(--brand)'"
+            :line-color="chart === 'asc' ? 'var(--brand)' : '#10b981'"
             :hint-text="$t('cockpit.hoverHint')"
-            :legend-text="chartMode === 'asc' ? $t('cockpit.legendAsc') : $t('cockpit.legendGithub')"
+            :legend-text="chart === 'asc' ? $t('cockpit.legendAsc') : $t('cockpit.legendGithub')"
           />
           <DualAxisChart
             v-else
@@ -638,8 +609,9 @@ defineExpose({ reload: load })
         </section>
 
         <!-- Zero-Link Attribution & Funnel Summary Cards -->
-        <div class="grid gap-3 lg:grid-cols-2">
-          <section class="min-w-0 rounded-lg border border-default bg-default p-3 sm:p-4">
+        <div class="grid gap-3 lg:[&:has(>:nth-child(2))]:grid-cols-2">
+          <!-- 没有 GitHub 数据时，明细只会重复上面那张卡 -->
+          <section v-if="has.zeroLink && has.github" class="min-w-0 rounded-lg border border-default bg-default p-3 sm:p-4">
             <header class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-xs font-semibold text-highlighted">
                 {{ $t('cockpit.zeroLinkBreakdown') }}
@@ -692,21 +664,23 @@ defineExpose({ reload: load })
                 </UBadge>
               </div>
             </header>
-            <div class="grid grid-cols-2 gap-2.5">
-              <div class="min-w-0 rounded-lg border border-default bg-elevated/60 p-2.5">
+            <div class="grid gap-2.5 [&:has(>:nth-child(2))]:grid-cols-2">
+              <div v-if="has.appstore || has.github" class="min-w-0 rounded-lg border border-default bg-elevated/60 p-2.5">
                 <div class="text-[11px] font-medium text-muted">
                   {{ $t('cockpit.externalExposure') }}
                 </div>
                 <div class="num mt-1.5 space-y-1 text-xs">
-                  <div class="flex justify-between">
-                    <span class="text-muted">ASC {{ $t('cockpit.impressions') }}</span>
-                    <b class="text-highlighted">{{ formatNum(data.funnelSummary.externalTop.appstoreImpressions) }}</b>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-muted">ASC {{ $t('cockpit.downloads') }}</span>
-                    <b class="text-highlighted">{{ formatNum(data.funnelSummary.externalTop.appstoreDownloads) }}</b>
-                  </div>
-                  <div class="flex justify-between">
+                  <template v-if="has.appstore">
+                    <div class="flex justify-between">
+                      <span class="text-muted">ASC {{ $t('cockpit.impressions') }}</span>
+                      <b class="text-highlighted">{{ formatNum(data.funnelSummary.externalTop.appstoreImpressions) }}</b>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-muted">ASC {{ $t('cockpit.downloads') }}</span>
+                      <b class="text-highlighted">{{ formatNum(data.funnelSummary.externalTop.appstoreDownloads) }}</b>
+                    </div>
+                  </template>
+                  <div v-if="has.github" class="flex justify-between">
                     <span class="text-muted">GitHub UV</span>
                     <b class="text-highlighted">{{ formatNum(data.funnelSummary.externalTop.githubVisitors) }}</b>
                   </div>
@@ -749,6 +723,7 @@ defineExpose({ reload: load })
                 >
                   <div class="flex min-w-0 flex-wrap items-center gap-1.5">
                     <span class="min-w-0 break-words font-medium text-highlighted">{{ g.name }}</span>
+                    <span v-if="g.site" class="max-w-full truncate text-muted">{{ g.site }}</span>
                     <span class="font-mono-tight max-w-full truncate rounded bg-default px-1.5 py-0.5 text-[11px] text-muted">
                       {{ g.type === 'event' ? '⚡' : '↗' }} {{ g.value }}
                     </span>
@@ -765,7 +740,7 @@ defineExpose({ reload: load })
               class="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-default bg-elevated/30 px-2.5 py-2 text-[11px] text-muted"
             >
               <span class="min-w-0 flex-1 break-words">{{ $t('cockpit.noGoalsHint') }}</span>
-              <UButton v-if="props.websiteId" size="xs" variant="link" class="shrink-0" @click="emit('goOverview')">
+              <UButton v-if="websiteId" size="xs" variant="link" class="shrink-0" :to="`/websites/${websiteId}`">
                 {{ $t('attribution.goConfigureGoals') }}
               </UButton>
             </div>
@@ -774,7 +749,7 @@ defineExpose({ reload: load })
       </div>
 
       <!-- TAB 3: X & EXPERIMENTS -->
-      <ExperimentsPanel v-else-if="activeTab === 'experiments'" :website-id="websiteId" :goals="goals" />
+      <ExperimentsPanel v-else-if="tab === 'experiments'" :website-id="websiteId" />
 
       <!-- TAB 4: COMMUNITY & VOC -->
       <VocPanel v-else :website-id="websiteId" />

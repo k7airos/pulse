@@ -215,6 +215,7 @@ describe('F17 VOC & F18 External Channels + Growth Cockpit API', () => {
     expect(cock.charts.ascDaily).toHaveLength(7)
     expect(cock.charts.githubDaily).toHaveLength(7)
     expect(cock.charts.resonanceDaily).toHaveLength(7)
+    expect([...cock.sources].sort()).toEqual(['appstore', 'github', 'relay'])
 
     // Site-scoped key isolation on cockpit & global channels
     const siteRes = await (await fetch(`${srv.baseUrl}/v1/websites`, {
@@ -239,6 +240,7 @@ describe('F17 VOC & F18 External Channels + Growth Cockpit API', () => {
     })).json()
     expect(siteCock.scopeId).toBe(siteId)
     expect(siteCock.kpis.appstore.downloads).toBe(0)
+    expect(siteCock.sources).toEqual([])
 
     // Reviewer Minor #1: Webhook with signature header and unknown websiteId must return 401 (no 404 oracle)
     const whUnknownSite = await fetch(`${srv.baseUrl}/v1/channels/webhook/relay?websiteId=site_does_not_exist`, {
@@ -393,14 +395,9 @@ describe('F17 VOC & F18 External Channels + Growth Cockpit API', () => {
     expect(cock.funnelSummary.goalCount).toBe(2)
     expect(cock.funnelSummary.goalConvertingVisitors).toBe(2)
     expect(cock.funnelSummary.goalBreakdown).toHaveLength(2)
-    expect(cock.funnelSummary.goalBreakdown.map((g: { name: string, conversions: number, visitors: number, rate: number }) => ({
-      name: g.name,
-      conversions: g.conversions,
-      visitors: g.visitors,
-      rate: g.rate,
-    }))).toEqual(expect.arrayContaining([
-      { name: 'SignupA', conversions: 1, visitors: 1, rate: 1 },
-      { name: 'SignupB', conversions: 1, visitors: 1, rate: 1 },
+    expect(cock.funnelSummary.goalBreakdown).toEqual(expect.arrayContaining([
+      expect.objectContaining({ name: 'SignupA', site: siteA.website.name, conversions: 1, visitors: 1, rate: 1 }),
+      expect.objectContaining({ name: 'SignupB', site: siteB.website.name, conversions: 1, visitors: 1, rate: 1 }),
     ]))
 
     // Site-scoped cockpit also returns goalCount, goalConvertingVisitors, and goalBreakdown

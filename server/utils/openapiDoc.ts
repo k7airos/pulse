@@ -22,7 +22,7 @@ function translate<T>(value: T): T {
   return value
 }
 
-const CHANNEL_VALUES = ['direct', 'organic_search', 'social', 'referral', 'email', 'paid', 'campaign'] as const
+const CHANNEL_VALUES = ['direct', 'organic_search', 'ai', 'social', 'referral', 'email', 'paid', 'campaign'] as const
 const DEVICE_VALUES = ['desktop', 'mobile', 'tablet'] as const
 
 const cookieMutationSecurity = [
@@ -912,6 +912,54 @@ function buildDocument(baseUrl: string) {
             400: { description: '无效的归因参数' },
             404: { description: '站点或目标不存在' },
           },
+        },
+      },
+      '/v1/websites/{id}/insights': {
+        get: {
+          tags: ['Reports'],
+          summary: '诊断：下一步该做什么',
+          description: '比较各来源、活动、页面、设备的转化，指出投放、SEO、GEO 与转化流失上值得做的事。每条结论带依据、样本量、可信度和建议动作；样本不够的分组只标记、不下结论。与 MCP 的 diagnose_* 工具结果一致。',
+          parameters: [
+            pathParam('id'),
+            ...rangeQueryParams(),
+            { name: 'goalId', in: 'query', schema: { type: 'string' }, description: '按哪个目标判断（默认完成人数最多的事件目标）' },
+            { name: 'lang', in: 'query', schema: { type: 'string', enum: ['zh', 'en'] }, description: '结论的语言（默认 en）' },
+          ],
+          responses: {
+            200: { description: 'OK' },
+            404: { description: '站点或目标不存在' },
+          },
+        },
+      },
+      '/v1/websites/{id}/changes': {
+        get: {
+          tags: ['Reports'],
+          summary: '改动记录及前后对比',
+          description: '每条改动附带前后各 7～28 天的访客数和转化率，以及同期其他访客的变化。',
+          parameters: [
+            pathParam('id'),
+            { name: 'goalId', in: 'query', schema: { type: 'string' }, description: '按哪个目标判断（默认完成人数最多的事件目标）' },
+            { name: 'lang', in: 'query', schema: { type: 'string', enum: ['zh', 'en'] }, description: '结论的语言（默认 en）' },
+          ],
+          responses: { 200: { description: 'OK' } },
+        },
+        post: {
+          tags: ['Reports'],
+          summary: '记录一次改动（collect / admin）',
+          description: 'segment 取自诊断结论，表示这次改动针对哪一组访客；不填表示针对全站。day 默认今天（站点时区）。',
+          security: cookieMutationSecurity,
+          requestBody: { required: true, content: { 'application/json': { example: { title: 'Shorter signup form', day: '2026-12-01', segment: { dim: 'landing', value: '/signup' } } } } },
+          parameters: [pathParam('id')],
+          responses: { 200: { description: 'Created' } },
+        },
+      },
+      '/v1/websites/{id}/changes/{changeId}': {
+        delete: {
+          tags: ['Reports'],
+          summary: '删除一条改动记录（admin）',
+          security: cookieMutationSecurity,
+          parameters: [pathParam('id'), pathParam('changeId')],
+          responses: { 200: { description: 'OK' }, 404: { description: '改动记录不存在' } },
         },
       },
       '/v1/websites/{id}/cockpit': {

@@ -5,7 +5,7 @@ import { GLOBAL_SCOPE, parseOptionalScopeId, resolveWriteScope } from '../../../
 import { decryptWebhookSecret } from '../../../../utils/auth/webhookSecret'
 import { clientIp, parseOptionalStringParam, parseWith, readRawBodyBytes } from '../../../../utils/http'
 import { rateLimit, rateLimitPeek } from '../../../../utils/rateLimit'
-import { EXTERNAL_CHANNELS, findWebhookConnector, ingestChannelData } from '../../../../utils/store/channels'
+import { EXTERNAL_CHANNELS, SOURCE_KEY_MAX, findWebhookConnector, ingestChannelData } from '../../../../utils/store/channels'
 import type { ExternalChannel } from '../../../../utils/store/channels'
 import { isValidDay } from '../../../../utils/tz'
 
@@ -27,7 +27,7 @@ const snapshotSchema = z.object({
 
 const payloadSchema = z.object({
   websiteId: z.string().trim().max(64).nullable().optional(),
-  sourceKey: z.string().trim().min(1).max(128).optional(),
+  sourceKey: z.string().trim().min(1).max(SOURCE_KEY_MAX).optional(),
   mode: z.enum(['daily', 'snapshot']).optional(),
   day: daySchema.optional(),
   lagDays: z.number().int().min(0).max(30).optional(),

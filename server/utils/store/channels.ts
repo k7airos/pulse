@@ -3,8 +3,11 @@ import { encryptWebhookSecret, hashWebhookSecret } from '../auth/webhookSecret'
 import { newId } from '../ids'
 import { isValidDay } from '../tz'
 
-export const EXTERNAL_CHANNELS = ['appstore', 'github', 'x', 'relay', 'custom'] as const
+/** `ads` holds ad cost: metrics.spend per day, sourceKey = "utm_source / utm_medium / utm_campaign". */
+export const EXTERNAL_CHANNELS = ['appstore', 'github', 'x', 'relay', 'ads', 'custom'] as const
 export type ExternalChannel = (typeof EXTERNAL_CHANNELS)[number]
+/** Room for a campaign: three UTM values of up to 128 characters. */
+export const SOURCE_KEY_MAX = 400
 const FORBIDDEN_CSV_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 export interface ConnectorRecord {

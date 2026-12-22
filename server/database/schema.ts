@@ -41,7 +41,7 @@ export const events = sqliteTable('events', {
   ts: integer('ts', { mode: 'number' }).notNull(),
   day: text('day'), // YYYY-MM-DD in the site's timezone at ingest
   referrerHost: text('referrer_host'), // session entry referrer (null = internal/none)
-  channel: text('channel'), // direct|organic_search|social|referral|email|paid|campaign
+  channel: text('channel'), // direct|organic_search|ai|social|referral|email|paid|campaign
   utmSource: text('utm_source'),
   utmMedium: text('utm_medium'),
   utmCampaign: text('utm_campaign'),
@@ -108,6 +108,18 @@ export const funnels = sqliteTable('funnels', {
   windowMinutes: integer('window_minutes').notNull().default(1440),
   createdAt: integer('created_at', { mode: 'number' }).notNull(),
 })
+
+export const siteChanges = sqliteTable('site_changes', {
+  id: text('id').primaryKey(),
+  websiteId: text('website_id').notNull(),
+  day: text('day').notNull(),
+  title: text('title').notNull(),
+  dim: text('dim'), // the group it targets, see DIMS in store/insights.ts; null = whole site
+  value: text('value'),
+  createdAt: integer('created_at', { mode: 'number' }).notNull(),
+}, table => [
+  index('site_changes_site_day_idx').on(table.websiteId, table.day),
+])
 
 export const adminUsers = sqliteTable('admin_users', {
   id: text('id').primaryKey(),

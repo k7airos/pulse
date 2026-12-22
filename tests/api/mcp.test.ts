@@ -189,6 +189,7 @@ describe('F21: Scoped MCP Server (Streamable HTTP & Stdio)', () => {
       'update_website', 'delete_website', 'manage_goal', 'manage_funnel', 'manage_share',
       'manage_api_keys', 'manage_channel_connector', 'import_channel_data', 'manage_experiment',
       'manage_voc', 'prune_website',
+      'diagnose_acquisition', 'diagnose_seo_geo', 'diagnose_conversion', 'list_changes', 'log_change',
     ]
     for (const name of expectedNames)
       expect(toolNames).toContain(name)
@@ -399,20 +400,22 @@ describe('F21: Scoped MCP Server (Streamable HTTP & Stdio)', () => {
     expect(globalVoc.isError).toBe(true)
     expect(parseToolJson(globalVoc).statusCode).toBe(403)
 
-    // Write / admin tools fail cleanly without mutating SQLite
+    // Write / admin tools are neither offered nor callable
+    const offered = (await readClient.listTools()).tools.map(t => t.name)
+    expect(offered).toEqual(expect.arrayContaining(['diagnose_acquisition', 'diagnose_seo_geo', 'diagnose_conversion', 'list_changes', 'get_report']))
     for (const call of [
       { name: 'collect_event', arguments: { websiteId: siteA.publicId, type: 'pageview', path: '/' } },
       { name: 'ingest_channel_metrics', arguments: { websiteId: siteA.id, channel: 'x', day: '2026-12-01', metrics: { followers: 10 } } },
       { name: 'create_voc', arguments: { websiteId: siteA.id, source: 'x', content: 'blocked' } },
       { name: 'manage_goal', arguments: { action: 'create', websiteId: siteA.id, name: 'G', type: 'event', value: 'g' } },
       { name: 'create_website', arguments: { name: 'Blocked' } },
+      { name: 'log_change', arguments: { title: 'Blocked' } },
     ]) {
-      const r = await readClient.callTool(call)
-      expect(r.isError).toBe(true)
-      expect(parseToolJson(r).statusCode).toBe(403)
+      expect(offered).not.toContain(call.name)
+      expect((await readClient.callTool(call)).isError).toBe(true)
     }
-    const evCount = useSqlite().prepare('SELECT COUNT(*) AS c FROM events').get() as { c: number }
-    expect(evCount.c).toBe(0)
+    for (const table of ['events', 'external_metrics_daily', 'voc_feedback', 'goals', 'site_changes'])
+      expect(useSqlite().prepare(`SELECT COUNT(*) AS c FROM ${table}`).get(), table).toEqual({ c: 0 })
 
     // Unknown tool & invalid Zod args -> isError: true
     const unknownRes = await readClient.callTool({ name: 'nonexistent_tool', arguments: {} })

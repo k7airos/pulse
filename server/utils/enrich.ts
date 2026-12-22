@@ -68,6 +68,37 @@ export function parseUA(ua: string | undefined): Env {
 export const SEARCH = /(^|\.)(google|bing|baidu|sogou|so|yahoo|duckduckgo|yandex|ecosia|naver|sm|startpage|brave|search)\.[a-z.]+$|^search\.|^(www\.)?so\.com$|^m\.sm\.cn$/i
 export const SOCIAL = /(^|\.)(twitter|t|x|facebook|fb|instagram|linkedin|lnkd|weibo|t\.cn|zhihu|xiaohongshu|xhslink|douban|reddit|youtube|youtu|tiktok|douyin|bilibili|b23|weixin|wechat|qq|telegram|t\.me|discord|pinterest|medium|v2ex|juejin|jike|okjike|threads|bsky)\.[a-z.]+$|^mp\.weixin\.qq\.com$|^t\.co$|^lnkd\.in$|^t\.me$|^b23\.tv$/i
 
+/** AI assistants that send visitors: referrer host (or the utm_source they append) → engine name. */
+const AI_ENGINES: Array<[RegExp, string]> = [
+  [/^chatgpt(\.com)?$|^chat\.openai\.com$|^openai$|^com\.openai\.chatgpt$/, 'ChatGPT'],
+  [/^(www\.)?perplexity(\.ai)?$|^ai\.perplexity\./, 'Perplexity'],
+  [/^claude(\.ai)?$|^com\.anthropic\.claude$/, 'Claude'],
+  [/^(gemini|bard)(\.google\.com)?$/, 'Gemini'],
+  [/^copilot(\.com|\.microsoft\.com|\.cloud\.microsoft)?$|^edgeservices\.bing\.com$/, 'Copilot'],
+  [/^grok(\.com)?$/, 'Grok'],
+  [/^(chat\.)?deepseek(\.com)?$/, 'DeepSeek'],
+  [/^(www\.)?doubao(\.com)?$/, 'Doubao'],
+  [/^(www\.)?kimi(\.com|\.ai|\.moonshot\.cn)?$/, 'Kimi'],
+  [/^yuanbao(\.tencent\.com)?$/, 'Yuanbao'],
+  [/^(www\.)?(tongyi|qianwen)(\.com|\.aliyun\.com)?$|^(chat\.)?qwen(\.ai)?$/, 'Qwen'],
+  [/^(yiyan|ernie|wenxin|chat)\.baidu\.com$/, 'ERNIE'],
+  [/^metaso(\.cn)?$/, 'Metaso'],
+  [/^(chat\.)?z\.ai$|^chatglm(\.cn)?$/, 'GLM'],
+  [/^(www\.)?you\.com$/, 'You.com'],
+  [/^(www\.)?phind(\.com)?$/, 'Phind'],
+  [/^poe(\.com)?$/, 'Poe'],
+  [/^chat\.mistral\.ai$/, 'Mistral'],
+  [/^(www\.)?meta\.ai$/, 'Meta AI'],
+  [/^duck\.ai$/, 'Duck.ai'],
+]
+
+/** Which AI assistant a host or utm_source belongs to, or null. */
+export function aiEngineOf(source: string | null | undefined) {
+  if (!source)
+    return null
+  return AI_ENGINES.find(([re]) => re.test(source))?.[1] ?? null
+}
+
 export function hostOf(ref: string | null | undefined) {
   if (!ref)
     return ''
@@ -115,11 +146,11 @@ export function parseUtm(url: string | null | undefined): Utm {
   return out
 }
 
-export type Channel = 'direct' | 'organic_search' | 'social' | 'referral' | 'email' | 'paid' | 'campaign'
+export type Channel = 'direct' | 'organic_search' | 'ai' | 'social' | 'referral' | 'email' | 'paid' | 'campaign'
 
 export function classifyChannel(utm: Utm, refHost: string): Channel {
   const medium = utm.utm_medium || ''
-  if (/^(cpc|ppc|paid|paidsearch|paid-search|display|banner|cpm|retargeting)$/.test(medium))
+  if (/^(cp[acmv]|ppc|paid.*|display|banner|retargeting)$/.test(medium)) // incl. paid_social, paid-search
     return 'paid'
   if (/^(email|e-mail|newsletter|mail)$/.test(medium))
     return 'email'
@@ -127,9 +158,13 @@ export function classifyChannel(utm: Utm, refHost: string): Channel {
     return 'social'
   if (/^(organic|search)$/.test(medium))
     return 'organic_search'
+  if (aiEngineOf(utm.utm_source)) // ChatGPT & co. append utm_source to the links they cite
+    return 'ai'
   if (utm.utm_source || medium || utm.utm_campaign)
     return 'campaign'
   if (refHost) {
+    if (aiEngineOf(refHost)) // before SEARCH, which would claim gemini.google.com
+      return 'ai'
     if (SEARCH.test(refHost))
       return 'organic_search'
     if (SOCIAL.test(refHost))

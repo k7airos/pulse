@@ -14,6 +14,7 @@ const emit = defineEmits<{ saved: [], deleted: [] }>()
 
 const { t } = useI18n()
 const toast = useToast()
+const copy = useCopy()
 const { api, error } = usePulseAdmin()
 const origin = useRequestURL().origin
 
@@ -77,16 +78,6 @@ async function save() {
   }
   finally {
     saving.value = false
-  }
-}
-
-async function copy(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.add({ title: t('docs.copied'), color: 'success' })
-  }
-  catch {
-    toast.add({ title: t('docs.copyFail'), color: 'error' })
   }
 }
 

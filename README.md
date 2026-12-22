@@ -10,7 +10,7 @@
     <a href="https://www.npmjs.com/package/@akairos/nuxt-pulse"><img src="https://img.shields.io/npm/v/@akairos/nuxt-pulse?color=750EE4&label=%40akairos%2Fnuxt-pulse" alt="@akairos/nuxt-pulse on npm" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D22-339933.svg" alt="Node >= 22" />
     <img src="https://img.shields.io/badge/storage-SQLite-003B57.svg" alt="SQLite" />
-    <a href="./docs/AGENT.md"><img src="https://img.shields.io/badge/MCP-35_Tools-750EE4.svg" alt="MCP 35 Tools" /></a>
+    <a href="./docs/AGENT.md"><img src="https://img.shields.io/badge/MCP-40_Tools-750EE4.svg" alt="MCP 40 Tools" /></a>
   </p>
 
   <p>
@@ -29,20 +29,24 @@
 
 ---
 
-Pulse combines **privacy-friendly web analytics** (pageviews, custom events, funnels, cohort retention) with a **unified Growth Cockpit** (multi-touch & Zero-Link attribution, A/B experiments, community VOC, and external metrics from App Store, GitHub, X, and relay nodes) — all inside one compact service with zero external database dependencies and native **Model Context Protocol (MCP)** support for AI agents.
+Pulse combines **privacy-friendly web analytics** (pageviews, custom events, funnels, cohort retention) with a **diagnosis that says what to do next**: where to move budget, what to improve for search and AI assistants (SEO and GEO), and where visitors are lost. Connect your own AI with one command and ask it directly: it reads the same findings and the same numbers. A **Growth Cockpit** adds attribution, A/B experiments, community VOC, and external metrics from App Store, GitHub, X, and relay nodes — all inside one compact service with zero external database dependencies.
 
-![Growth Cockpit](./docs/screenshots/cockpit-en.png)
+![Diagnosis](./docs/screenshots/insights-en.png)
 
-| Multi-Site Overview | Site Report & Filters | Goals & Funnels |
-| --- | --- | --- |
-| ![Overview](./docs/screenshots/overview-en.png) | ![Report](./docs/screenshots/report-en.png) | ![Goals and funnels](./docs/screenshots/goals-en.png) |
+| Site Report & Filters | Goals & Funnels |
+| --- | --- |
+| ![Report](./docs/screenshots/report-en.png) | ![Goals and funnels](./docs/screenshots/goals-en.png) |
+| **Multi-Site Overview** | **Growth Cockpit** |
+| ![Overview](./docs/screenshots/overview-en.png) | ![Growth Cockpit](./docs/screenshots/cockpit-en.png) |
 
 > All screenshots use synthetic demo data.
 
 ## Highlights
 
-- **Agent-First Architecture (MCP + OpenAPI):** Every chart and action in the UI is backed by `/v1/*` with bilingual OpenAPI 3.0 (`/v1/openapi.json`) and a built-in **35-tool MCP server** over both remote Streamable HTTP (`/v1/mcp`) and local `stdio` (`pnpm mcp`).
-- **Unified Growth Cockpit (`/cockpit`):** Correlate web traffic with App Store downloads/impressions (lag-aware), GitHub stars & 7-day visitors, operational/relay node DAU, and 3-end daily resonance charts on one screen.
+- **Diagnosis, Not Just Charts:** Each finding names one thing to do, with the numbers behind it, the sample size and a rough size of the effect. Groups that are too small to judge are marked as such, never ranked. Record a change when it goes live, and Pulse compares the weeks before and after it.
+- **Ask Your Own AI:** The **Connect** tab of every site gives a ready-to-paste command or config for Claude Code, Codex, Cursor, VS Code Copilot, Gemini CLI and Claude, with a key limited to that site. Every instance also serves its own [Agent Skill](https://agentskills.io), which teaches the AI to turn a finding into an edit in your project.
+- **Agent-First Architecture (MCP + OpenAPI):** Every chart and action in the UI is backed by `/v1/*` with bilingual OpenAPI 3.0 (`/v1/openapi.json`) and a built-in **40-tool MCP server** over both remote Streamable HTTP (`/v1/mcp`) and local `stdio` (`pnpm mcp`).
+- **Unified Growth Cockpit (`/cockpit`):** Correlate web traffic with App Store downloads/impressions (lag-aware), GitHub stars & 7-day visitors, and operational/relay node DAU on one screen. Only the sources you connected are shown.
 - **Full-Funnel Conversion & Cohort Retention:** Time-windowed multi-step funnels with dimension breakdowns (`?groupBy=channel|utm_source|device|country|experiment`), deduplicated DAU/WAU/MAU stickiness, and prune-safe `D0`–`D30` cohort heatmaps.
 - **Multi-Touch & Zero-Link Attribution:** Compare `session`, `first_touch`, and `last_non_direct` models across full UTM tags (`source`, `medium`, `campaign`, `term`, `content`), plus **Zero-Link Multiplier** (`(Direct + Organic Search) / Social Short-Link`) to quantify word-of-mouth and dark-social lift.
 - **Experiments & Community VOC:** Track A/B or social campaign variants with automatic lift and two-proportion Z-test significance (`pValue`, `significant95`), alongside searchable community/user VOC feedback triage.
@@ -95,11 +99,26 @@ PULSE_DATA_DIR=./.data PORT=4592 node .output/server/index.mjs
 
 ## Connect AI Agents (MCP)
 
-Pulse ships an official `@modelcontextprotocol/sdk` server enforcing the same `read`, `collect`, and `admin` scopes (and per-website boundaries) as the REST API.
+Open a site in Pulse, go to **Connect**, pick your AI and paste what it shows. For Claude Code that is:
+
+```bash
+claude mcp add --transport http pulse https://pulse.example.com/v1/mcp --header "Authorization: Bearer pk_live_…"
+npx skills add https://pulse.example.com -y -a claude-code   # optional: how to read the findings and act on them
+```
+
+Then ask, for example:
+
+> Look at my site's recent data. What are the three most important things to do next?
+>
+> Where do visitors drop off most? Open the code behind it and tell me the exact change.
+
+ChatGPT on the web only accepts OAuth connections: use **Copy diagnosis for AI** on the **Diagnosis** tab there. The ChatGPT desktop app reads the Codex config.
+
+The server is built on the official `@modelcontextprotocol/sdk` and enforces the same `read`, `collect`, and `admin` scopes (and per-website boundaries) as the REST API. A key only sees the tools it may use.
 
 ### Remote Streamable HTTP (`/v1/mcp`)
 
-Add to Claude Code, Cursor, Antigravity, Windsurf, or any MCP client:
+For any other MCP client:
 
 ```json
 {
@@ -134,12 +153,13 @@ Add to Claude Code, Cursor, Antigravity, Windsurf, or any MCP client:
 
 | Tool Group | Scope | Count | Capabilities |
 | --- | --- | --- | --- |
+| **Diagnosis** | `read` (`log_change`: `collect`) | 5 | What to do next for acquisition, SEO/GEO and conversion; recorded changes and their before/after comparison |
 | **Analytics** | `read` | 12 | Overview, site reports, breakdowns, time series, retention cohorts, attribution, funnels, goals, live interest |
 | **Growth & VOC** | `read` | 6 | Growth Cockpit, channel connectors & metrics, experiments & Z-test results, VOC feedback search |
 | **Ingestion** | `collect` | 5 | Single/batch web events, external channel metrics/snapshots, experiment metrics, VOC creation |
 | **Administration** | `admin` | 12 | Create/update/prune websites, manage goals/funnels/shares/API keys, connectors, CSV/JSON imports, experiment & VOC triage |
 
-See [docs/AGENT.md](./docs/AGENT.md) for the full 35-tool list and agent workflows.
+See [docs/AGENT.md](./docs/AGENT.md) for the full 40-tool list and agent workflows.
 
 ---
 
@@ -184,6 +204,17 @@ curl -s -X POST "https://pulse.example.com/v1/channels/ingest" \
   }'
 ```
 
+### 4. Ad Spend
+
+Give campaigns a cost and the diagnosis compares them by cost per conversion instead of conversion rate alone. Enter it under **Diagnosis → Acquisition**, let your AI record it, or send it with channel `ads` and the UTM tags as `sourceKey`:
+
+```bash
+curl -s -X POST "https://pulse.example.com/v1/channels/ingest" \
+  -H "Authorization: Bearer $COLLECT_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "websiteId": "site_…", "channel": "ads", "sourceKey": "google / cpc / brand", "day": "2026-12-01", "metrics": { "spend": 42.5 } }'
+```
+
 ---
 
 ## HTTP API in 30 Seconds
@@ -195,6 +226,9 @@ export KEY="pk_live_…"
 # Portfolio overview & multi-surface Growth Cockpit
 curl -s "$PULSE/v1/overview" -H "x-api-key: $KEY"
 curl -s "$PULSE/v1/cockpit?days=7" -H "x-api-key: $KEY"
+
+# What to do next: findings with evidence, sample size and suggested action
+curl -s "$PULSE/v1/websites/$ID/insights?days=28&lang=en" -H "x-api-key: $KEY"
 
 # Site report with period comparison & composable filters
 curl -s "$PULSE/v1/websites/$ID/report?days=7&compare=prev&device=mobile" -H "x-api-key: $KEY"
@@ -247,7 +281,7 @@ pnpm typecheck                                                  # Nuxt + Vue str
 pnpm test                                                       # Unit, API & security suite (Vitest)
 pnpm test:e2e                                                   # Full 4-tier E2E + Chromium UI suite
 pnpm release                                                    # Bump version, update CHANGELOG, commit & tag v*
-node scripts/seed-demo.mjs http://127.0.0.1:4592 <admin-key>    # Populate synthetic demo traffic
+node scripts/seed-demo.mjs http://127.0.0.1:4592 <admin-key>    # Synthetic demo data, 8 weeks (takes about 5 minutes)
 ```
 
 Built with Nuxt 4, Nitro, Nuxt UI, [`@akairos/design`](https://www.npmjs.com/package/@akairos/design), `better-sqlite3`, Drizzle ORM, Zod, and `@modelcontextprotocol/sdk`.

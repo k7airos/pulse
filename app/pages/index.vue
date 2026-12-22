@@ -69,7 +69,6 @@ const globalKeysOpen = ref(false)
 const creating = ref(false)
 const newName = ref('')
 const newDomain = ref('')
-const createdFlash = ref('')
 
 const periodItems = computed(() => [
   { label: t('period.short_d1'), value: 'd1' as const },
@@ -234,7 +233,6 @@ async function onLogout() {
   await logout()
   sites.value = []
   loaded.value = false
-  createdFlash.value = ''
   createOpen.value = false
   globalKeysOpen.value = false
   toast.add({ title: t('login.loggedOut'), color: 'neutral' })
@@ -244,34 +242,25 @@ async function onLogout() {
 function openCreate() {
   newName.value = ''
   newDomain.value = ''
-  createdFlash.value = ''
   createOpen.value = true
 }
 
 async function createWebsite() {
-  if (!newName.value.trim())
+  if (!newName.value.trim() || creating.value)
     return
   creating.value = true
   try {
-    const res = await api<{
-      website: { id: string, publicId: string, name: string }
-      keys: Array<{ name: string, key: string, scopes: string[] }>
-    }>('/v1/websites', {
+    // Keys are made on the Connect tab, one per use, when they are needed.
+    const { website } = await api<{ website: { id: string } }>('/v1/websites', {
       method: 'POST',
       body: {
         name: newName.value.trim(),
         domain: newDomain.value.trim() || null,
-        withKeys: true,
+        withKeys: false,
       },
     })
-    createdFlash.value = [
-      `publicId: ${res.website.publicId}`,
-      ...res.keys.map(k => `${k.name} [${k.scopes.join(',')}]: ${k.key}`),
-    ].join('\n')
-    toast.add({ title: t('dashboard.createOk'), description: t('dashboard.createOkDesc'), color: 'success' })
-    newName.value = ''
-    newDomain.value = ''
-    await load(true)
+    toast.add({ title: t('dashboard.createOk'), color: 'success' })
+    await navigateTo({ path: `/websites/${website.id}`, query: { tab: 'connect' } })
   }
   catch {
     toast.add({ title: t('dashboard.createFail'), description: error.value || t('dashboard.retry'), color: 'error' })
@@ -279,21 +268,6 @@ async function createWebsite() {
   finally {
     creating.value = false
   }
-}
-
-async function copyFlash() {
-  try {
-    await navigator.clipboard.writeText(createdFlash.value)
-    toast.add({ title: t('docs.copied'), color: 'success' })
-  }
-  catch {
-    toast.add({ title: t('docs.copyFail'), color: 'error' })
-  }
-}
-
-function closeCreate() {
-  createOpen.value = false
-  createdFlash.value = ''
 }
 
 // 约每分钟静默刷新一次，页面不可见时暂停
@@ -742,40 +716,21 @@ watch(ready, (v) => {
               @keyup.enter="createWebsite"
             />
           </UFormField>
-
-          <UAlert
-            v-if="createdFlash"
-            color="success"
-            variant="subtle"
-            :title="$t('dashboard.createSuccessTitle')"
-            :description="createdFlash"
-            class="whitespace-pre-wrap break-all"
-          />
         </div>
       </template>
 
       <template #footer>
         <div class="flex w-full justify-end gap-2">
-          <UButton
-            v-if="createdFlash"
-            variant="outline"
-            color="neutral"
-            icon="i-lucide-copy"
-            @click="copyFlash"
-          >
-            {{ $t('docs.copy') }}
-          </UButton>
-          <UButton variant="ghost" color="neutral" @click="closeCreate">
-            {{ createdFlash ? $t('dashboard.close') : $t('dashboard.cancel') }}
+          <UButton variant="ghost" color="neutral" @click="createOpen = false">
+            {{ $t('dashboard.cancel') }}
           </UButton>
           <UButton
-            v-if="!createdFlash"
             color="primary"
             :loading="creating"
             :disabled="!newName.trim()"
             @click="createWebsite"
           >
-            {{ $t('dashboard.createAndKeys') }}
+            {{ $t('nav.create') }}
           </UButton>
         </div>
       </template>

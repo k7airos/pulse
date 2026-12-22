@@ -10,7 +10,7 @@
     <a href="https://www.npmjs.com/package/@akairos/nuxt-pulse"><img src="https://img.shields.io/npm/v/@akairos/nuxt-pulse?color=750EE4&label=%40akairos%2Fnuxt-pulse" alt="@akairos/nuxt-pulse on npm" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D22-339933.svg" alt="Node >= 22" />
     <img src="https://img.shields.io/badge/storage-SQLite-003B57.svg" alt="SQLite" />
-    <a href="./docs/AGENT.md"><img src="https://img.shields.io/badge/MCP-35_Tools-750EE4.svg" alt="MCP 35 Tools" /></a>
+    <a href="./docs/AGENT.md"><img src="https://img.shields.io/badge/MCP-40_Tools-750EE4.svg" alt="MCP 40 Tools" /></a>
   </p>
 
   <p>
@@ -29,20 +29,24 @@
 
 ---
 
-Pulse 将**注重隐私的轻量级网站与产品埋点统计**（浏览量、自定义事件、多步漏斗、留存队列）与**统一的产品增长驾驶舱**（多触点与零链接归因、A/B 与社媒实验、社群 VOC 反馈，以及 App Store、GitHub、X、中继节点等外部指标联动）融为一体。无需部署 ClickHouse / Postgres / Redis，单文件 SQLite 开箱即用，并内置原生 **MCP（Model Context Protocol）服务**供 AI Agent 直接查询与运营。
+Pulse 是**注重隐私的网站与产品统计**（浏览量、自定义事件、多步漏斗、留存），并且会**直接告诉你下一步做什么**：预算往哪挪、搜索和 AI 推荐（SEO / GEO）先改哪几页、访客在哪一步流失。用一条命令接上你自己的 AI，就能直接问它，它看到的结论和数字与页面上的完全一样。**增长驾驶舱**再汇总归因、A/B 实验、社群 VOC 反馈，以及 App Store、GitHub、X、中继节点等外部指标。无需部署 ClickHouse / Postgres / Redis，单文件 SQLite 开箱即用。
 
-![增长驾驶舱](./docs/screenshots/cockpit-zh.png)
+![诊断](./docs/screenshots/insights-zh.png)
 
-| 多站点总览 | 站点报表与联动筛选 | 目标与转化漏斗 |
-| --- | --- | --- |
-| ![总览](./docs/screenshots/overview-zh.png) | ![报表](./docs/screenshots/report-zh.png) | ![目标与漏斗](./docs/screenshots/goals-zh.png) |
+| 站点报表与联动筛选 | 目标与转化漏斗 |
+| --- | --- |
+| ![报表](./docs/screenshots/report-zh.png) | ![目标与漏斗](./docs/screenshots/goals-zh.png) |
+| **多站点总览** | **增长驾驶舱** |
+| ![总览](./docs/screenshots/overview-zh.png) | ![增长驾驶舱](./docs/screenshots/cockpit-zh.png) |
 
 > 以上截图均基于脚本生成的模拟演示数据渲染。
 
 ## 核心特性
 
-- **Agent 优先架构（MCP + OpenAPI）：** 界面上的每一张图表与管理操作均由 `/v1/*` 驱动，提供中英双语 OpenAPI 3.0（`/v1/openapi.json`），并内置 **35 个权限隔离的 MCP 工具**，同时支持远程 Streamable HTTP（`/v1/mcp`）与本地 `stdio`（`pnpm mcp`）。
-- **产品增长驾驶舱（`/cockpit`）：** 在同一视图汇总站内流量与外部增长渠道——App Store 下载/曝光（支持滞后窗口对齐）、GitHub Stars 与 7d 访客、中继节点去重 DAU，以及三端日级共振趋势图。
+- **给结论，不只给图表：** 每条诊断说清一件要做的事，附上数据依据、样本量和大致影响。样本太少的分组会直接标明，不参与排名。改动上线后记一笔，满一周就能看到前后对比。
+- **直接问自己的 AI：** 每个站点的「接入」页给出可以直接粘贴的命令或配置，支持 Claude Code、Codex、Cursor、VS Code Copilot、Gemini CLI 和 Claude，密钥默认只能读这一个站点。每个 Pulse 还自带一份 [Agent Skill](https://agentskills.io)，教 AI 把结论落到你项目的代码里。
+- **Agent 优先架构（MCP + OpenAPI）：** 界面上的每一张图表与管理操作均由 `/v1/*` 驱动，提供中英双语 OpenAPI 3.0（`/v1/openapi.json`），并内置 **40 个权限隔离的 MCP 工具**，同时支持远程 Streamable HTTP（`/v1/mcp`）与本地 `stdio`（`pnpm mcp`）。
+- **产品增长驾驶舱（`/cockpit`）：** 在同一视图汇总站内流量与外部增长渠道——App Store 下载/曝光（支持滞后窗口对齐）、GitHub Stars 与 7d 访客、中继节点去重 DAU。只显示已经接入的来源。
 - **全漏斗转化与留存热力图：** 支持步骤时间窗约束的多步有序漏斗与多维度拆解对比（`?groupBy=channel|utm_source|device|country|experiment`），以及去重 DAU/WAU/MAU 粘性与不受原始事件清理影响的 `D0`–`D30` 留存队列。
 - **多触点归因与零链接归因倍率：** 完整覆盖 `utm_source` / `medium` / `campaign` / `term` / `content`，支持 `session`、`first_touch`、`last_non_direct` 归因模型，内置**零链接归因倍率**（`(官网直达 + 自然搜索) / 社媒短链`），量化口碑搜名与主页 Bio 引流放大效应。
 - **A/B 增长实验与社群 VOC：** 记录多变体曝光、点击与转化，自动计算提升率与双比例 Z 检验显著性（`pValue`、`significant95`）；集中管理并检索来自 X、GitHub、社群等渠道的用户反馈（VOC）。
@@ -95,11 +99,26 @@ PULSE_DATA_DIR=./.data PORT=4592 node .output/server/index.mjs
 
 ## 接入 AI Agent（MCP）
 
-Pulse 内置基于 `@modelcontextprotocol/sdk` 的标准 MCP 服务，严格复用与 REST API 一致的 `read` / `collect` / `admin` 权限校验与单站点数据隔离。
+在 Pulse 里打开站点，进入「接入」，选你用的 AI，把显示的内容粘贴过去。Claude Code 是这两条：
+
+```bash
+claude mcp add --transport http pulse https://pulse.example.com/v1/mcp --header "Authorization: Bearer pk_live_…"
+npx skills add https://pulse.example.com -y -a claude-code   # 可选：教 AI 怎么读诊断、怎么落到代码上
+```
+
+然后直接问，例如：
+
+> 看一下我网站最近的数据，接下来最该做的三件事是什么？
+>
+> 访客在哪一步流失最多？打开对应的代码，告诉我具体怎么改。
+
+ChatGPT 网页版只接受 OAuth 授权的连接，请在「诊断」页点「复制诊断给 AI」再粘贴过去。ChatGPT 桌面版读的是 Codex 的配置。
+
+MCP 服务基于官方 `@modelcontextprotocol/sdk`，权限（`read` / `collect` / `admin`）和单站点隔离与 REST API 一致。每把密钥只看得到自己能用的工具。
 
 ### 方式一：远程 Streamable HTTP（`/v1/mcp`）
 
-适用于 Claude Code、Cursor、Antigravity、Windsurf 等任意支持 HTTP MCP 的客户端：
+其他支持 HTTP MCP 的客户端：
 
 ```json
 {
@@ -134,12 +153,13 @@ Pulse 内置基于 `@modelcontextprotocol/sdk` 的标准 MCP 服务，严格复�
 
 | 工具分组 | 所需权限 | 数量 | 覆盖能力 |
 | --- | --- | --- | --- |
+| **诊断** | `read`（`log_change` 需要 `collect`） | 5 | 投放、SEO/GEO、转化的下一步建议；改动记录与前后对比 |
 | **流量与留存分析** | `read` | 12 | 多站点总览、站点全量报表、维度拆解、时间序列、留存队列、多触点归因、漏斗、目标、页面热度 |
 | **增长驾驶舱与 VOC** | `read` | 6 | 增长驾驶舱聚合、外部渠道与指标查询、实验列表与显著性结果、VOC 反馈检索 |
 | **数据与指标写入** | `collect` | 5 | 单条/批量埋点事件、外部渠道日指标与节点快照写入、实验变体数据录入、VOC 反馈提交 |
 | **站点与增长管理** | `admin` | 12 | 创建/修改/清理站点、管理目标/漏斗/分享链接/API Key、渠道连接器、CSV/JSON 导入、实验与 VOC 流转 |
 
-完整的 35 个工具清单与调用示例请参阅 [docs/AGENT.md](./docs/AGENT.md)。
+完整的 40 个工具清单与调用示例请参阅 [docs/AGENT.md](./docs/AGENT.md)。
 
 ---
 
@@ -184,6 +204,17 @@ curl -s -X POST "https://pulse.example.com/v1/channels/ingest" \
   }'
 ```
 
+### 4. 广告花费
+
+给活动填上花费，诊断就会按每个转化的成本来比较，而不只看转化率。可以在「诊断 → 投放」里填，也可以让 AI 记，或者用接口上报：渠道是 `ads`，`sourceKey` 是对应的 UTM 标记。
+
+```bash
+curl -s -X POST "https://pulse.example.com/v1/channels/ingest" \
+  -H "Authorization: Bearer $COLLECT_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "websiteId": "site_…", "channel": "ads", "sourceKey": "google / cpc / brand", "day": "2026-12-01", "metrics": { "spend": 42.5 } }'
+```
+
 ---
 
 ## 30 秒上手 HTTP API
@@ -195,6 +226,9 @@ export KEY="pk_live_…"
 # 全部站点概览与全局增长驾驶舱
 curl -s "$PULSE/v1/overview" -H "x-api-key: $KEY"
 curl -s "$PULSE/v1/cockpit?days=7" -H "x-api-key: $KEY"
+
+# 下一步做什么：每条结论附依据、样本量和建议动作
+curl -s "$PULSE/v1/websites/$ID/insights?days=28&lang=zh" -H "x-api-key: $KEY"
 
 # 站点综合报表（支持环比对比与任意维度组合过滤）
 curl -s "$PULSE/v1/websites/$ID/report?days=7&compare=prev&device=mobile" -H "x-api-key: $KEY"
@@ -247,7 +281,7 @@ pnpm typecheck                                                  # Nuxt + Vue 严
 pnpm test                                                       # 运行单元、接口与安全回归测试（Vitest）
 pnpm test:e2e                                                   # 运行全量 4 层黑盒 E2E 与 Chromium UI 测试
 pnpm release                                                    # 交互式升版、更新 CHANGELOG、提交并打 v* Tag
-node scripts/seed-demo.mjs http://127.0.0.1:4592 <admin-key>    # 注入模拟演示流量
+node scripts/seed-demo.mjs http://127.0.0.1:4592 <admin-key>    # 注入 8 周的模拟演示数据（约 5 分钟）
 ```
 
 技术栈：Nuxt 4、Nitro、Nuxt UI、[`@akairos/design`](https://www.npmjs.com/package/@akairos/design)、`better-sqlite3`、Drizzle ORM、Zod、`@modelcontextprotocol/sdk`。

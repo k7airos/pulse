@@ -14,7 +14,7 @@ import type { AuthContext, Scope } from '../../utils/auth/apiKey'
 import { assertResourceScope, resolveWriteScope } from '../../utils/auth/scope'
 import { useDb, useSqlite } from '../../utils/db'
 import { newId, newPublicId, newShareId } from '../../utils/ids'
-import { EXTERNAL_CHANNELS, ingestChannelData, parseChannelCsv, upsertConnector } from '../../utils/store/channels'
+import { EXTERNAL_CHANNELS, SOURCE_KEY_MAX, ingestChannelData, parseChannelCsv, upsertConnector } from '../../utils/store/channels'
 import {
   createExperiment,
   deleteExperiment,
@@ -385,7 +385,7 @@ export function registerAdminTools(server: McpServer, auth: AuthContext) {
         websiteId: z.string().trim().max(64).nullable().optional(),
         channel: z.enum(EXTERNAL_CHANNELS),
         name: z.string().trim().min(1).max(128),
-        sourceKey: z.string().trim().min(1).max(128).optional(),
+        sourceKey: z.string().trim().min(1).max(SOURCE_KEY_MAX).optional(),
         lagDays: z.number().int().min(0).max(30).optional(),
         webhookSecret: z.string().trim().min(8).max(256).nullable().optional(),
         config: z.record(z.string(), z.unknown()).optional(),
@@ -424,7 +424,7 @@ export function registerAdminTools(server: McpServer, auth: AuthContext) {
       inputSchema: z.object({
         websiteId: z.string().trim().max(64).nullable().optional(),
         channel: z.enum(EXTERNAL_CHANNELS),
-        sourceKey: z.string().trim().min(1).max(128).optional(),
+        sourceKey: z.string().trim().min(1).max(SOURCE_KEY_MAX).optional(),
         lagDays: z.number().int().min(0).max(30).optional(),
         format: z.enum(['json', 'csv']),
         data: z.union([z.string().min(1), z.array(jsonChannelRecordSchema).min(1).max(1000)]),

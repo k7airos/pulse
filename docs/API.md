@@ -56,14 +56,25 @@ All site query endpoints accept a range (`days=N`, `range=7d|30d`, `startDay`+`e
 | GET | `/v1/websites/:id/events` | read | Recent raw events |
 | GET | `/v1/websites/:id/interest` | read | Social-proof counters for a path prefix or event |
 
+## Diagnosis
+
+| Method | Path | Scope | Description |
+|--------|------|-------|-------------|
+| GET | `/v1/websites/:id/insights` | read | What to do next: ranked findings (`title`, `evidence`, `action`, `confidence`, `impact`) for acquisition, search, AI assistants and conversion, plus the tables behind them. Last 28 days unless a range is given; `goalId` picks the goal, `lang=en\|zh` the wording. |
+| GET | `/v1/websites/:id/changes` | read | Recorded changes with visitors and conversion before and after, next to everyone else over the same days |
+| POST | `/v1/websites/:id/changes` | collect | Record a change: `title`, optional `day` (default today) and `segment` (`{ dim, value }` of the finding it addresses) |
+| DELETE | `/v1/websites/:id/changes/:changeId` | admin | Delete a recorded change |
+
+Ad spend for the diagnosis is ingested as channel `ads` through `POST /v1/channels/ingest`: `sourceKey` is `utm_source / utm_medium / utm_campaign`, `metrics` is `{ "spend": 42.5 }` per day.
+
 ## Growth Cockpit, External Channels, Experiments & VOC
 
 | Method | Path | Scope | Description |
 |--------|------|-------|-------------|
-| GET | `/v1/cockpit` | global read | Global multi-surface Growth Cockpit (App Store, GitHub, Zero-Link, Relay, resonance series, experiments, VOC) |
+| GET | `/v1/cockpit` | global read | Global multi-surface Growth Cockpit (App Store, GitHub, Zero-Link, Relay, daily series, experiments, VOC). `sources` lists the channels that ever sent data. |
 | GET | `/v1/websites/:id/cockpit` | read | Website-scoped Growth Cockpit |
 | GET | `/v1/channels` | read | List external channel connectors and summaries |
-| POST | `/v1/channels/connectors` | admin | Create or update an external connector (`appstore`, `github`, `x`, `relay`, `custom`) |
+| POST | `/v1/channels/connectors` | admin | Create or update an external connector (`appstore`, `github`, `x`, `relay`, `ads`, `custom`) |
 | POST | `/v1/channels/ingest` | collect / admin | Idempotent upsert of daily channel metrics or operational node snapshots |
 | POST | `/v1/channels/import` | admin | Bulk import channel metrics (`json` or `csv`) |
 | POST | `/v1/channels/webhook/:provider` | HMAC / collect | Signed external webhook (`x-pulse-signature` HMAC-SHA256 or API key) |

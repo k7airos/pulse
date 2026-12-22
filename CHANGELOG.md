@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Diagnosis (`GET /v1/websites/:id/insights`, Diagnosis tab):** Says what to do next for acquisition, search (SEO), AI assistants (GEO) and conversion. Each finding has its evidence, sample size, suggested action and rough effect; groups too small to judge are marked instead of ranked. The numbers behind it are shown as charts and tables.
+- **Ask your own AI:** Five MCP tools (`diagnose_acquisition`, `diagnose_seo_geo`, `diagnose_conversion`, `list_changes`, `log_change`; 40 in total) return the same findings, and every instance serves an Agent Skill at `/.well-known/agent-skills/` (`npx skills add https://your-pulse`).
+- **Connect tab:** Tracking snippet, ready-to-paste setup for Claude Code, Codex, Cursor, VS Code Copilot, Gemini CLI and Claude with a key per client, and questions to start with. Shows when the first data and the first AI connection arrive.
+- **Recorded changes (`/v1/websites/:id/changes`):** Note what went live; after a full week, visitors and conversion are compared before and after, next to everyone else.
+- **Ad spend:** Channel `ads` stores cost per campaign, so campaigns are compared by cost per conversion.
+- **AI assistants as a traffic source:** Visits from ChatGPT, Perplexity, Gemini, Claude, Copilot, Doubao and others are the new channel `ai` instead of being mixed into referral, organic search or campaign.
+
+### Changed
+- **History is reclassified once on upgrade:** visits from AI assistants move to `ai`, and paid tags such as `paid_social`, `cpm` or `display` move to `paid`. Earlier numbers for those channels change.
+- **MCP lists only the tools a key may use.** Before, a read-only key saw all of them and got an error when calling one.
+- The website page keeps its tab, period and goal in the address. The cockpit tab is gone from it (use `/cockpit` and pick the site), and the embed code and keys moved from the overview to Connect.
+- Creating a website opens Connect instead of showing two keys at once. The API still returns both keys by default.
+- The cockpit shows only sources that sent data; its response gains `sources`, and `site` on goals in the all-sites view.
+- Goal bars show the actual rate instead of filling up to the best goal.
+- `sourceKey` may be up to 400 characters long.
+
+### Fixed
+- Copy buttons work on plain-`http://` addresses, where browsers offer no clipboard API.
+- The GitHub chart legend in the cockpit names the right colors.
+
 ## 0.4.0 — 2026-12-04
 
 ### Added

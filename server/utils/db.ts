@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import * as schema from '../database/schema'
 import { classifyChannel, hostOf, isSelfHost, parseUtm } from './enrich'
+import type { Utm } from './enrich'
 import { siteTz, tzDayKey } from './tz'
 
 let _db: ReturnType<typeof drizzle<typeof schema>> | null = null
@@ -145,6 +146,18 @@ function migrate(sqlite: Database.Database) {
     CREATE UNIQUE INDEX IF NOT EXISTS websites_share_idx ON websites(share_id);
     CREATE INDEX IF NOT EXISTS events_site_day_idx ON events(website_id, day);
     CREATE INDEX IF NOT EXISTS events_site_session_idx ON events(website_id, session_id);
+
+    CREATE TABLE IF NOT EXISTS site_changes (
+      id TEXT PRIMARY KEY,
+      website_id TEXT NOT NULL,
+      day TEXT NOT NULL,
+      title TEXT NOT NULL,
+      dim TEXT,
+      value TEXT,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS site_changes_site_day_idx
+      ON site_changes(website_id, day);
 
     CREATE TABLE IF NOT EXISTS admin_users (
       id TEXT PRIMARY KEY,
@@ -342,6 +355,42 @@ function migrate(sqlite: Database.Database) {
 
   backfillEvents(sqlite)
   backfillVisitorCohorts(sqlite)
+  reclassifyChannels(sqlite)
+}
+
+/** One-time: AI assistants used to be stored as referral / organic_search / campaign, and ads tagged paid_social as campaign. */
+function reclassifyChannels(sqlite: Database.Database) {
+  if (sqlite.prepare('SELECT 1 FROM system_meta WHERE key = ?').get('channels_reclassified'))
+    return
+
+  const old = `channel IN ('referral', 'organic_search', 'campaign')`
+  const run = sqlite.transaction(() => {
+    const sources = sqlite.prepare(`
+      SELECT DISTINCT referrer_host, utm_source, utm_medium, utm_campaign FROM events WHERE ${old}
+    `).all() as Array<Pick<Utm, 'utm_source' | 'utm_medium' | 'utm_campaign'> & { referrer_host: string | null }>
+    const upd = sqlite.prepare(`
+      UPDATE events SET channel = ?
+      WHERE ${old} AND referrer_host IS ? AND utm_source IS ? AND utm_medium IS ? AND utm_campaign IS ?
+    `)
+    let changed = 0
+    for (const r of sources) {
+      const channel = classifyChannel({ ...r, utm_term: null, utm_content: null }, r.referrer_host || '')
+      if (channel === 'ai' || channel === 'paid')
+        changed += upd.run(channel, r.referrer_host, r.utm_source, r.utm_medium, r.utm_campaign).changes
+    }
+    if (changed) {
+      sqlite.prepare(`
+        UPDATE visitor_cohorts SET first_channel = e.channel FROM events e
+        WHERE first_channel IN ('referral', 'organic_search', 'campaign') AND e.channel IN ('ai', 'paid')
+          AND e.website_id = visitor_cohorts.website_id AND e.ts = visitor_cohorts.first_seen_at
+          AND e.visitor_id = visitor_cohorts.visitor_id
+      `).run()
+      console.info(`[pulse] ${changed} events reclassified as AI assistant or paid traffic`)
+    }
+    sqlite.prepare('INSERT OR IGNORE INTO system_meta (key, value, updated_at) VALUES (?, ?, ?)')
+      .run('channels_reclassified', '1', Date.now())
+  })
+  run()
 }
 
 /** One-time idempotent backfill of visitor_cohorts from historical events. */

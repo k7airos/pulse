@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { assertWebsiteAccess, resolveWebsiteById } from '../../utils/auth/apiKey'
 import type { AuthContext } from '../../utils/auth/apiKey'
 import { GLOBAL_SCOPE, assertResourceScope, resolveReadScopeFilter } from '../../utils/auth/scope'
-import { EXTERNAL_CHANNELS, listConnectorsAndSummary, queryChannelMetrics } from '../../utils/store/channels'
+import { EXTERNAL_CHANNELS, SOURCE_KEY_MAX, listConnectorsAndSummary, queryChannelMetrics } from '../../utils/store/channels'
 import { buildCockpit } from '../../utils/store/cockpit'
 import { getExperimentById, getExperimentResults, listExperiments } from '../../utils/store/experiments'
 import {
@@ -91,11 +91,11 @@ export function registerGrowthTools(server: McpServer, auth: AuthContext) {
   server.registerTool(
     'query_channel_metrics',
     {
-      description: 'Query external channel daily metrics and optional snapshot history (App Store, GitHub, X, Relay, custom).',
+      description: 'Query external channel daily metrics and optional snapshot history (App Store, GitHub, X, Relay, ads, custom).',
       inputSchema: z.object({
         websiteId: z.string().trim().max(64).optional(),
         channel: z.enum(EXTERNAL_CHANNELS).optional(),
-        sourceKey: z.string().trim().max(128).optional(),
+        sourceKey: z.string().trim().max(SOURCE_KEY_MAX).optional(),
         startDay: daySchema.optional(),
         endDay: daySchema.optional(),
         includeSnapshots: z.boolean().optional(),
