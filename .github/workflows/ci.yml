@@ -41,3 +41,20 @@ jobs:
 
       - name: Build production server
         run: pnpm build
+
+  image:
+    name: Docker Image (x86 & ARM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the images a release would publish
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64

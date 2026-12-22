@@ -23,6 +23,7 @@
 ### Fixed
 - Copy buttons work on plain-`http://` addresses, where browsers offer no clipboard API.
 - The GitHub chart legend in the cockpit names the right colors.
+- Publishing the Docker image no longer gets stuck. Pulse was compiled a second time under emulation for ARM, which never finished for 0.4.0, so that version has no image. Now it is compiled once for both.
 - Notes under the names in the diagnosis tables wrap instead of touching the next column.
 - The diagnosis says "1 visitor came", not "1 visitors came".
 
