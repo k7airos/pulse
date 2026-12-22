@@ -259,8 +259,23 @@ curl -s "$PULSE/v1/websites/$ID/funnels/$FUNNEL_ID?days=30&groupBy=channel" -H "
 | `PULSE_ENFORCE_ORIGIN` | `1` | 设为 `0` 可关闭浏览器匿名埋点上报对站点登记域名 `Origin` 的校验 |
 | `PULSE_WEBHOOK_ENC_KEY` | 自动生成 | 用于加密存储外部渠道 Webhook 密钥的主密钥（至少 16 位） |
 | `PULSE_RETENTION_DAYS` | `0`（永久保留） | 原始事件明细默认保留天数（每日汇总与留存队列长期保留；可在站点设置中单独覆盖） |
+| `PULSE_BACKUP_KEEP` | `7` | 数据目录的 `backups/` 里保留几份每日数据库备份（`0` = 不自动备份） |
 | `PULSE_MCP_API_KEY` | — | 本地 `stdio` MCP 模式（`pnpm mcp`）使用的 API Key |
 | `PORT` / `HOST` | `4592`（Docker 内为 `3000`） | 服务监听端口与绑定地址 |
+
+### 备份
+
+Pulse 每天把数据库复制一份到数据目录的 `backups/`，保留最近 7 份。升级要改动已有数据时，也会先复制一份，没复制成就先不改。磁盘剩余空间不到数据库的两倍时不会备份。
+
+要恢复某一份，先停掉 Pulse，删除 `pulse.sqlite-wal` 和 `pulse.sqlite-shm`，再用备份替换 `pulse.sqlite`。Docker 是这样：
+
+```bash
+docker compose stop
+docker compose run --rm pulse sh -c 'cd /data && rm -f pulse.sqlite-wal pulse.sqlite-shm && cp backups/pulse-2026-12-22.sqlite pulse.sqlite'
+docker compose up -d
+```
+
+备份和数据库在同一块磁盘上，请另外存一份到别处。已删除的访问记录和站点，会留在旧备份里，直到旧备份被替换。
 
 ---
 

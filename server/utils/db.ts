@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import * as schema from '../database/schema'
+import { backupBeforeUpgrade } from './backup'
 import { classifyChannel, hostOf, isSelfHost, parseUtm } from './enrich'
 import type { Utm } from './enrich'
 import { siteTz, tzDayKey } from './tz'
@@ -364,20 +365,29 @@ function reclassifyChannels(sqlite: Database.Database) {
     return
 
   const old = `channel IN ('referral', 'organic_search', 'campaign')`
+  const sources = (sqlite.prepare(`
+    SELECT DISTINCT referrer_host, utm_source, utm_medium, utm_campaign FROM events WHERE ${old}
+  `).all() as Array<Pick<Utm, 'utm_source' | 'utm_medium' | 'utm_campaign'> & { referrer_host: string | null }>)
+    .map(r => ({ ...r, channel: classifyChannel({ ...r, utm_term: null, utm_content: null }, r.referrer_host || '') }))
+    .filter(r => r.channel === 'ai' || r.channel === 'paid')
+  if (sources.length) {
+    try {
+      backupBeforeUpgrade(sqlite)
+    }
+    catch (e) {
+      console.warn('[pulse] earlier visits keep their old channels until the database can be backed up: free some disk space and restart, or set PULSE_BACKUP_KEEP=0 to go on without a backup.', e)
+      return
+    }
+  }
+
   const run = sqlite.transaction(() => {
-    const sources = sqlite.prepare(`
-      SELECT DISTINCT referrer_host, utm_source, utm_medium, utm_campaign FROM events WHERE ${old}
-    `).all() as Array<Pick<Utm, 'utm_source' | 'utm_medium' | 'utm_campaign'> & { referrer_host: string | null }>
     const upd = sqlite.prepare(`
       UPDATE events SET channel = ?
       WHERE ${old} AND referrer_host IS ? AND utm_source IS ? AND utm_medium IS ? AND utm_campaign IS ?
     `)
     let changed = 0
-    for (const r of sources) {
-      const channel = classifyChannel({ ...r, utm_term: null, utm_content: null }, r.referrer_host || '')
-      if (channel === 'ai' || channel === 'paid')
-        changed += upd.run(channel, r.referrer_host, r.utm_source, r.utm_medium, r.utm_campaign).changes
-    }
+    for (const r of sources)
+      changed += upd.run(r.channel, r.referrer_host, r.utm_source, r.utm_medium, r.utm_campaign).changes
     if (changed) {
       sqlite.prepare(`
         UPDATE visitor_cohorts SET first_channel = e.channel FROM events e

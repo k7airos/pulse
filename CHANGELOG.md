@@ -8,10 +8,11 @@
 - **Connect tab:** Tracking snippet, ready-to-paste setup for Claude Code, Codex, Cursor, VS Code Copilot, Gemini CLI and Claude with a key per client, and questions to start with. Shows when the first data and the first AI connection arrive.
 - **Recorded changes (`/v1/websites/:id/changes`):** Note what went live; after a full week, visitors and conversion are compared before and after, next to everyone else.
 - **Ad spend:** Channel `ads` stores cost per campaign, so campaigns are compared by cost per conversion.
+- **Automatic backups:** One copy of the database a day in `backups/` inside the data directory. The 7 newest are kept (`PULSE_BACKUP_KEEP`, `0` turns it off).
 - **AI assistants as a traffic source:** Visits from ChatGPT, Perplexity, Gemini, Claude, Copilot, Doubao and others are the new channel `ai` instead of being mixed into referral, organic search or campaign.
 
 ### Changed
-- **History is reclassified once on upgrade:** visits from AI assistants move to `ai`, and paid tags such as `paid_social`, `cpm` or `display` move to `paid`. Earlier numbers for those channels change.
+- **History is reclassified once on upgrade:** visits from AI assistants move to `ai`, and paid tags such as `paid_social`, `cpm` or `display` move to `paid`. Earlier numbers for those channels change. The database is copied to `backups/` first; if that fails, for example because the disk is full, the change waits.
 - **MCP lists only the tools a key may use.** Before, a read-only key saw all of them and got an error when calling one.
 - The website page keeps its tab, period and goal in the address. The cockpit tab is gone from it (use `/cockpit` and pick the site), and the embed code and keys moved from the overview to Connect.
 - Creating a website opens Connect instead of showing two keys at once. The API still returns both keys by default.

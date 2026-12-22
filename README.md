@@ -259,8 +259,23 @@ Interactive docs live at `/docs` on every instance; full reference in [docs/API.
 | `PULSE_ENFORCE_ORIGIN` | `1` | Set to `0` to skip checking browser `Origin` against each website's registered domain |
 | `PULSE_WEBHOOK_ENC_KEY` | Auto-generated | Secret (`>= 16` chars) used to encrypt stored channel webhook secrets |
 | `PULSE_RETENTION_DAYS` | `0` (forever) | Global raw-event retention in days (daily rollups & cohorts are kept; overridable per site) |
+| `PULSE_BACKUP_KEEP` | `7` | Daily database copies to keep in `backups/` inside the data directory (`0` = no automatic backups) |
 | `PULSE_MCP_API_KEY` | — | Scoped API key used by the local `stdio` MCP entrypoint (`pnpm mcp`) |
 | `PORT` / `HOST` | `4592` (`3000` in Docker) | HTTP listen port and bind address |
+
+### Backups
+
+Pulse copies its database to `backups/` in the data directory once a day and keeps the 7 newest copies. It also makes one before an upgrade changes existing data, and leaves that data alone until the copy exists. No copy is made when the disk has less than twice the size of the database left.
+
+To go back to a copy, stop Pulse, delete `pulse.sqlite-wal` and `pulse.sqlite-shm`, and put the copy in place of `pulse.sqlite`. With Docker:
+
+```bash
+docker compose stop
+docker compose run --rm pulse sh -c 'cd /data && rm -f pulse.sqlite-wal pulse.sqlite-shm && cp backups/pulse-2026-12-22.sqlite pulse.sqlite'
+docker compose up -d
+```
+
+The copies are on the same disk as the database, so keep some elsewhere too. Deleted visits and websites stay in older copies until those are replaced.
 
 ---
 
