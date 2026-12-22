@@ -20,6 +20,8 @@ services:
       PULSE_BOOTSTRAP_ADMIN_KEY: "${PULSE_BOOTSTRAP_ADMIN_KEY:-}"
       # Delete raw events older than N days (0 = keep forever; per-site setting overrides).
       PULSE_RETENTION_DAYS: "${PULSE_RETENTION_DAYS:-0}"
+      # Daily database copies to keep in /data/backups (0 = no automatic backups).
+      PULSE_BACKUP_KEEP: "${PULSE_BACKUP_KEEP:-7}"
     volumes:
       - pulse-data:/data
 

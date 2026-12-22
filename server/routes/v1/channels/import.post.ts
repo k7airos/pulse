@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { requireAuth } from '../../../utils/auth/apiKey'
 import { resolveWriteScope } from '../../../utils/auth/scope'
 import { parseWith, readJsonBody } from '../../../utils/http'
-import { EXTERNAL_CHANNELS, ingestChannelData, parseChannelCsv } from '../../../utils/store/channels'
+import { EXTERNAL_CHANNELS, SOURCE_KEY_MAX, ingestChannelData, parseChannelCsv } from '../../../utils/store/channels'
 import { isValidDay } from '../../../utils/tz'
 
 const jsonRecordSchema = z.object({
@@ -15,7 +15,7 @@ const jsonRecordSchema = z.object({
 const bodySchema = z.object({
   websiteId: z.string().trim().max(64).nullable().optional(),
   channel: z.enum(EXTERNAL_CHANNELS),
-  sourceKey: z.string().trim().min(1).max(128).optional(),
+  sourceKey: z.string().trim().min(1).max(SOURCE_KEY_MAX).optional(),
   lagDays: z.number().int().min(0).max(30).optional(),
   format: z.enum(['json', 'csv']),
   data: z.union([z.string().min(1), z.array(jsonRecordSchema).min(1).max(1000)]),

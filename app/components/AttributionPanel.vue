@@ -151,6 +151,9 @@ async function load() {
   }
 }
 
+// 只有真的收到过 t.co 访问才有意义；换过口径之后保持显示，免得选项自己消失
+const showZeroLink = computed(() => zlSource.value !== 'site' || (data.value?.zeroLink.breakdown.tCo ?? 0) > 0)
+
 watch(() => props.siteId, () => {
   userSelectedGoal.value = false
   goalId.value = defaultGoalId(props.goals)
@@ -192,7 +195,7 @@ watch(() => [props.siteId, model.value, goalId.value, days.value, zlSource.value
             :aria-label="$t('attribution.goal')"
             @update:model-value="userSelectedGoal = true"
           />
-          <USelect v-model="zlSource" :items="sourceOptions" size="xs" class="w-32 min-w-0 max-w-full" :aria-label="$t('attribution.zeroLinkSource')" />
+          <USelect v-if="showZeroLink" v-model="zlSource" :items="sourceOptions" size="xs" class="w-32 min-w-0 max-w-full" :aria-label="$t('attribution.zeroLinkSource')" />
           <USelect v-model="days" :items="dayOptions" size="xs" class="w-20 min-w-0 max-w-full" :aria-label="$t('cockpit.scopeLabel')" />
           <UButton
             size="xs"
@@ -221,7 +224,7 @@ watch(() => [props.siteId, model.value, goalId.value, days.value, zlSource.value
 
     <template v-else-if="data">
       <!-- Zero-Link Summary Card -->
-      <section class="rounded-lg border border-default bg-default p-3.5">
+      <section v-if="showZeroLink" class="rounded-lg border border-default bg-default p-3.5">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="min-w-0 max-w-full">
             <div class="flex flex-wrap items-center gap-1.5">

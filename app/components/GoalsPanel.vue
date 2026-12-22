@@ -9,7 +9,7 @@ export interface GoalRow {
   rate: number
 }
 
-const props = defineProps<{ goals: GoalRow[], totalVisitors?: number, readonly?: boolean }>()
+defineProps<{ goals: GoalRow[], totalVisitors?: number, readonly?: boolean }>()
 const emit = defineEmits<{
   create: [goal: { name: string, type: 'path' | 'event', value: string }]
   remove: [id: string]
@@ -43,7 +43,6 @@ function pct(r: number) {
     return '0%'
   return `${(Math.round(r * 1000) / 10).toString()}%`
 }
-const maxRate = computed(() => Math.max(...props.goals.map(g => g.rate), 0.0001))
 </script>
 
 <template>
@@ -113,7 +112,7 @@ const maxRate = computed(() => Math.max(...props.goals.map(g => g.rate), 0.0001)
           </div>
         </div>
         <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-elevated">
-          <div class="h-full rounded-full bg-[var(--brand)]" :style="{ width: `${(g.rate / maxRate) * 100}%` }" />
+          <div class="h-full rounded-full bg-[var(--brand)]" :style="{ width: `${Math.min(g.rate, 1) * 100}%` }" />
         </div>
       </li>
     </ul>

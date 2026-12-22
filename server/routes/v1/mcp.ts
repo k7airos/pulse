@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
   if (method === 'POST')
     parsedBody = await readJsonBody(event, MAX_MCP_BODY_BYTES)
 
-  const server = createPulseMcpServer(auth)
+  const server = createPulseMcpServer(auth, getRequestURL(event).origin)
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

@@ -5,7 +5,7 @@ useSeoMeta({
   description: () => t('app.docsDesc') || t('app.metaDescription'),
 })
 
-const toast = useToast()
+const copy = useCopy()
 
 // The spec text comes from the server; ask for the UI language (refetches when it changes)
 const lang = computed(() => locale.value === 'en' ? 'en' : 'zh')
@@ -131,16 +131,6 @@ const grouped = computed(() => {
   }
   return [...map.entries()]
 })
-
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.add({ title: t('docs.copied'), color: 'success' })
-  }
-  catch {
-    toast.add({ title: t('docs.copyFail'), color: 'error' })
-  }
-}
 
 const hostHint = computed(() => {
   if (import.meta.client)
@@ -396,7 +386,7 @@ const hostHint = computed(() => {
                     variant="soft"
                     color="neutral"
                     icon="i-lucide-copy"
-                    @click="copyText(op.curl.replaceAll(`'${op.path}'`, `'${hostHint}${op.path}'`))"
+                    @click="copy(op.curl.replaceAll(`'${op.path}'`, `'${hostHint}${op.path}'`))"
                   >
                     {{ $t('docs.copy') }}
                   </UButton>

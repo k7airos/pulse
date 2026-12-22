@@ -9,7 +9,7 @@ import type { AuthContext } from '../../utils/auth/apiKey'
 import { assertResourceScope, resolveWriteScope } from '../../utils/auth/scope'
 import { collectItemSchema } from '../../utils/collectParse'
 import { normLanguage } from '../../utils/enrich'
-import { EXTERNAL_CHANNELS, ingestChannelData } from '../../utils/store/channels'
+import { EXTERNAL_CHANNELS, SOURCE_KEY_MAX, ingestChannelData } from '../../utils/store/channels'
 import { ingestEvent } from '../../utils/store/events'
 import { getExperimentById, upsertExperimentMetrics } from '../../utils/store/experiments'
 import {
@@ -156,11 +156,11 @@ export function registerIngestTools(server: McpServer, auth: AuthContext) {
   server.registerTool(
     'ingest_channel_metrics',
     {
-      description: 'Idempotently upsert external channel daily metrics or snapshots (App Store, GitHub, X, Relay, custom).',
+      description: 'Idempotently upsert external channel daily metrics or snapshots (App Store, GitHub, X, Relay, ads, custom). For ad spend use channel "ads", sourceKey = the campaign as diagnose_acquisition writes it ("utm_source / utm_medium / utm_campaign") and metrics { "spend": 120 } per day, in one currency for all campaigns.',
       inputSchema: z.object({
         websiteId: z.string().trim().max(64).nullable().optional(),
         channel: z.enum(EXTERNAL_CHANNELS),
-        sourceKey: z.string().trim().min(1).max(128).optional(),
+        sourceKey: z.string().trim().min(1).max(SOURCE_KEY_MAX).optional(),
         mode: z.enum(['daily', 'snapshot']).optional(),
         day: daySchema.optional(),
         lagDays: z.number().int().min(0).max(30).optional(),

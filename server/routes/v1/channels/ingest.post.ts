@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { requireAuth } from '../../../utils/auth/apiKey'
 import { resolveWriteScope } from '../../../utils/auth/scope'
 import { parseWith, readJsonBody } from '../../../utils/http'
-import { EXTERNAL_CHANNELS, ingestChannelData } from '../../../utils/store/channels'
+import { EXTERNAL_CHANNELS, SOURCE_KEY_MAX, ingestChannelData } from '../../../utils/store/channels'
 import { isValidDay } from '../../../utils/tz'
 
 const daySchema = z.string().refine(isValidDay, 'day must be a valid YYYY-MM-DD calendar date')
@@ -24,7 +24,7 @@ const snapshotSchema = z.object({
 const bodySchema = z.object({
   websiteId: z.string().trim().max(64).nullable().optional(),
   channel: z.enum(EXTERNAL_CHANNELS),
-  sourceKey: z.string().trim().min(1).max(128).optional(),
+  sourceKey: z.string().trim().min(1).max(SOURCE_KEY_MAX).optional(),
   mode: z.enum(['daily', 'snapshot']).optional(),
   day: daySchema.optional(),
   lagDays: z.number().int().min(0).max(30).optional(),

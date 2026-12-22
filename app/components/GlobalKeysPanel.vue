@@ -12,6 +12,7 @@ export interface GlobalKeyItem {
 
 const { t, locale } = useI18n()
 const toast = useToast()
+const copy = useCopy()
 const { api, error } = usePulseAdmin()
 const origin = useRequestURL().origin
 
@@ -84,16 +85,6 @@ async function reload() {
   }
   finally {
     loading.value = false
-  }
-}
-
-async function copyText(text: string, successTitle?: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.add({ title: successTitle || t('docs.copied'), color: 'success' })
-  }
-  catch {
-    toast.add({ title: t('docs.copyFail'), color: 'error' })
   }
 }
 
@@ -247,7 +238,7 @@ defineExpose({ reload, clearFlash })
           square
           :aria-label="$t('docs.copy')"
           :title="$t('docs.copy')"
-          @click="copyText(newKeyFlash)"
+          @click="copy(newKeyFlash)"
         />
       </div>
 
@@ -262,7 +253,7 @@ defineExpose({ reload, clearFlash })
               variant="soft"
               color="primary"
               icon="i-lucide-copy"
-              @click="copyText(mcpConfigSnippet, $t('globalKeys.mcpCopied'))"
+              @click="copy(mcpConfigSnippet, $t('globalKeys.mcpCopied'))"
             >
               {{ $t('globalKeys.copyMcp') }}
             </UButton>

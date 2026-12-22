@@ -9,7 +9,7 @@ import {
   buildFixture5Cockpit,
   buildFixture6Voc,
 } from './fixtures'
-import { BrowserE2eHelper, startPulseServer, type PulseClient, type PulseServer } from './harness'
+import { BrowserE2eHelper, McpE2eClient, startPulseServer, type PulseClient, type PulseServer } from './harness'
 
 describe('Area 7A: SSR & Static Asset HTTP Verification (F12, F19)', () => {
   let srv: PulseServer
@@ -378,7 +378,7 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
       })
       const seenHtmls: string[] = []
 
-      for (const pill of [/ASC 下载\/曝光|ASC Downloads/i, /GitHub 访客\/Stars|GitHub Visitors/i, /三端日级共振|Resonance/i]) {
+      for (const pill of [/ASC 下载\/曝光|ASC Downloads/i, /GitHub 访客\/Stars|GitHub Visitors/i, /各端走势|All sources/i]) {
         const btn = page.getByRole('button', { name: pill }).first()
         await btn.waitFor({ state: 'visible' })
         await btn.click()
@@ -404,7 +404,7 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
     }
   })
 
-  it('T1-UI-05: /websites/:id renders Retention, Attribution, Experiments, VOC panels and Channel Ingest modal', async () => {
+  it('T1-UI-05: /websites/:id renders Retention, Attribution, Experiments and VOC panels; /cockpit scoped to the site ingests into it', async () => {
     // Seed site-scoped experiment and VOC feedback on siteId
     const siteExpRes = await admin.post('/v1/experiments', {
       websiteId: siteId,
@@ -454,7 +454,7 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
         .first()
       await retTab.waitFor({ state: 'visible' })
       await retTab.click()
-      await page.waitForFunction(() => /DAU|WAU|MAU/i.test(document.body.innerText), { timeout: 10_000 })
+      await page.waitForFunction(() => /WAU/i.test(document.body.innerText), { timeout: 10_000 })
       const retText = await page.locator('body').innerText()
       expect(retText).toMatch(/DAU/i)
       expect(retText).toMatch(/WAU/i)
@@ -482,6 +482,7 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
       await expTab.waitFor({ state: 'visible' })
       await expTab.click()
       await page.getByText('SiteUiExp').first().waitFor({ state: 'visible' })
+      await page.getByText(/Treatment|Control/i).first().waitFor({ state: 'visible' })
       const expText = await page.locator('body').innerText()
       expect(expText).toContain('SiteUiExp')
       expect(expText).toMatch(/Treatment|Control/i)
@@ -526,9 +527,12 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
       await vocDialog.getByRole('button', { name: /取消|Cancel/i }).click()
       await vocDialog.waitFor({ state: 'hidden' })
 
-      // 5. ChannelIngestModal:
+      // 5. ChannelIngestModal on /cockpit, scoped to this site:
       //    (a) Tier 5 regression: invalid lagDays (99) entered in daily mode must NOT block snapshot mode submission
       //    (b) Submit site-scoped appstore metric (downloads: 123), verify persisted
+      await page.goto(`${srv.baseUrl}/cockpit`, { waitUntil: 'networkidle' })
+      await page.getByRole('combobox', { name: /分析范围|Scope/i }).first().click()
+      await page.getByRole('option', { name: 'CockpitUiSite' }).first().click()
       const ingestBtn = page.getByRole('button', { name: /外部接入|接入数据|导入指标|导入|Ingest|Import/i }).first()
       await ingestBtn.waitFor({ state: 'visible' })
       expect(await ingestBtn.isVisible()).toBe(true)
@@ -641,6 +645,84 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
     }
     finally {
       await ctx.close()
+    }
+  })
+
+  it('T1-UI-07: a new site opens Connect; its command lets an AI client in, and the link the AI returns shows the same finding', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const page = await ctx.newPage()
+    const pageErrors: string[] = []
+    page.on('pageerror', (e: Error) => pageErrors.push(e.message))
+    let newSiteId = ''
+    try {
+      await loginViaUi(page, adminUser, adminPassV2)
+      await page.getByRole('button', { name: /^(创建站点|Create website)$/i }).first().click()
+      const createDialog = page.getByRole('dialog')
+      await createDialog.locator('input').first().fill('LoopSite')
+      await createDialog.getByRole('button', { name: /^(创建|Create)$/i }).click()
+
+      // 1. Lands on Connect with the tracking code of this site and no data yet
+      await page.waitForURL(/\/websites\/[^/]+\?tab=connect$/)
+      newSiteId = new URL(page.url()).pathname.split('/').pop()!
+      const { website } = (await admin.get(`/v1/websites/${newSiteId}`)).data
+      await page.locator('pre').filter({ hasText: website.publicId }).waitFor({ state: 'visible' })
+      await page.getByText(/还没有收到数据|No data received yet/i).first().waitFor({ state: 'visible' })
+
+      // 2. The command for Claude Code carries a key limited to this site
+      await page.getByRole('button', { name: 'Claude Code', exact: true }).click()
+      await page.getByRole('button', { name: /^(生成命令|Create command)$/i }).click()
+      const command = await page.locator('pre').filter({ hasText: 'claude mcp add' }).innerText()
+      expect(command).toContain(`--transport http pulse ${srv.baseUrl}/v1/mcp --header`)
+      const key = command.match(/Bearer (pk_[^"]+)"/)![1]!
+
+      // 3. Clearly different campaigns, then the AI asks where to spend
+      const visits = [
+        ...Array.from({ length: 60 }, (_, i) => ({ campaign: 'weekly', source: 'newsletter', medium: 'email', i, signup: i < 30 })),
+        ...Array.from({ length: 200 }, (_, i) => ({ campaign: 'generic', source: 'google', medium: 'cpc', i, signup: i < 2 })),
+      ].flatMap(({ campaign, source, medium, i, signup }) => {
+        const base = { websiteId: website.publicId, visitorId: `${campaign}-${i}`, sessionId: `${campaign}-${i}`, path: '/', url: `https://loop.example/?utm_source=${source}&utm_medium=${medium}&utm_campaign=${campaign}` }
+        return [
+          { ...base, type: 'pageview', ts: clock.tsAt(-2, 10, 0) },
+          ...(signup ? [{ ...base, type: 'event', name: 'signup', ts: clock.tsAt(-2, 10, 1) }] : []),
+        ]
+      })
+      for (let i = 0; i < visits.length; i += 100)
+        expect((await admin.post('/v1/collect/batch', { items: visits.slice(i, i + 100) })).status).toBe(202)
+      await admin.post(`/v1/websites/${newSiteId}/goals`, { name: 'Signup', type: 'event', value: 'signup' })
+
+      const ai = McpE2eClient.connectHttp(srv.baseUrl, { bearerToken: key })
+      await ai.initialize()
+      const tools = (await ai.listTools()).map(t => t.name)
+      expect(tools).toEqual(expect.arrayContaining(['diagnose_acquisition', 'diagnose_seo_geo', 'diagnose_conversion', 'log_change']))
+      expect(tools).not.toContain('delete_website')
+      const answer = (await ai.callTool('diagnose_acquisition', { lang: 'zh' })).parsed
+      expect(answer.website.id).toBe(newSiteId)
+      expect(answer.findings[0]).toMatchObject({ kind: 'campaign_strong', segment: { dim: 'campaign', value: 'newsletter / email / weekly' } })
+
+      // 4. The page notices both on its own
+      await page.getByText(/Claude Code 已经连上|Claude Code is connected/i).waitFor({ state: 'visible', timeout: 12_000 })
+      await page.getByText(/正在接收数据|Receiving data/i).first().waitFor({ state: 'visible', timeout: 12_000 })
+
+      // 5. The link in the answer opens the same conclusion
+      expect(answer.url.startsWith(`${srv.baseUrl}/websites/${newSiteId}?tab=insights`)).toBe(true)
+      await page.goto(answer.url, { waitUntil: 'networkidle' })
+      for (const f of answer.findings)
+        await page.getByText(f.title).first().waitFor({ state: 'visible' })
+
+      // 6. Copying it for an AI also works where the browser has no clipboard API (plain http on a LAN)
+      await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+      await page.getByRole('button', { name: /^(复制诊断给 AI|Copy diagnosis for AI)$/i }).click()
+      await page.getByText(/^(已复制，粘贴给你的 AI|Copied\. Paste it into your AI)$/).first().waitFor({ state: 'visible' })
+      await ctx.grantPermissions(['clipboard-read'])
+      const reader = await ctx.newPage()
+      await reader.goto(srv.baseUrl)
+      expect(await reader.evaluate(() => navigator.clipboard.readText())).toContain(answer.findings[0].title)
+      expect(pageErrors).toEqual([])
+    }
+    finally {
+      await ctx.close()
+      if (newSiteId)
+        await admin.delete(`/v1/websites/${newSiteId}`)
     }
   })
 
@@ -818,7 +900,7 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
 
       for (const [label, pill] of [
         ['github', /GitHub 访客\/Stars|GitHub Visitors/i],
-        ['resonance', /三端日级共振|3-End Daily Resonance|Resonance/i],
+        ['resonance', /各端走势|All sources/i],
       ] as const) {
         const btn = page.getByRole('button', { name: pill }).first()
         await btn.waitFor({ state: 'visible', timeout: 8_000 })
@@ -844,12 +926,11 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
 
       // 2. /websites/:siteId (CockpitUiSite overview)
       await page.goto(`${srv.baseUrl}/websites/${siteId}`, { waitUntil: 'networkidle' })
-      await page.locator('pre').first().waitFor({ state: 'visible', timeout: 8_000 })
+      await page.getByText('Main Funnel').first().waitFor({ state: 'visible', timeout: 8_000 })
       await assertNoHorizontalOverflow(page, '/websites/:siteId overview')
 
       // 3. /websites/:tempSiteId (long-name site overview + FunnelsPanel groupBy + all sub-tabs + SiteSettingsModal)
       await page.goto(`${srv.baseUrl}/websites/${tempSiteId}`, { waitUntil: 'networkidle' })
-      await page.locator('pre').first().waitFor({ state: 'visible', timeout: 8_000 })
       await page.getByText('Mobile Audit Funnel').first().waitFor({ state: 'visible', timeout: 8_000 })
       await page.getByText(longGoalName).first().waitFor({ state: 'visible', timeout: 8_000 })
       await assertNoHorizontalOverflow(page, '/websites/:tempSiteId overview')
@@ -865,7 +946,7 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
 
       const siteRetTab = page.getByRole('button', { name: /留存分析|留存|Retention/i }).first()
       await siteRetTab.click()
-      await page.waitForFunction(() => /DAU|WAU|MAU/i.test(document.body.innerText), { timeout: 8_000 })
+      await page.waitForFunction(() => /WAU/i.test(document.body.innerText), { timeout: 8_000 })
       await assertNoHorizontalOverflow(page, '/websites/:tempSiteId retention')
 
       const siteAttrTab = page.getByRole('button', { name: /归因分析|归因|Attribution/i }).first()
@@ -883,12 +964,14 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
       await page.getByText('MobileVocTitle').first().waitFor({ state: 'visible', timeout: 8_000 })
       await assertNoHorizontalOverflow(page, '/websites/:tempSiteId voc')
 
-      const siteCockpitTab = page.getByRole('button', { name: /增长驾驶舱|Growth Cockpit/i }).first()
-      await siteCockpitTab.click()
-      await page.waitForFunction(() => /App Store|appstore/i.test(document.body.innerText), { timeout: 8_000 })
-      await page.getByText(longPoolVersion).first().waitFor({ state: 'visible', timeout: 8_000 })
-      await assertNoHorizontalOverflow(page, '/websites/:tempSiteId cockpit (long poolVersion)')
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+      for (const [tab, ready] of [
+        [/^(诊断|Diagnosis)$/, page.getByRole('button', { name: /^(改动记录|Changes)$/ })],
+        [/^(接入|Connect)$/, page.locator('pre')],
+      ] as const) {
+        await page.getByRole('button', { name: tab }).first().click()
+        await ready.first().waitFor({ state: 'visible', timeout: 8_000 })
+        await assertNoHorizontalOverflow(page, `/websites/:tempSiteId ${tab}`)
+      }
 
       // Open AccountModal at 375x812 on current page and verify zero dialog horizontal scroll overflow
       await page.getByRole('button', { name: /账号与会话|Account & sessions/i }).click()
@@ -951,6 +1034,15 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
 
       await settingsDialog.getByRole('button', { name: /^(取消|Cancel)$/i }).click()
       await settingsDialog.waitFor({ state: 'hidden', timeout: 8_000 })
+
+      // /cockpit scoped to a site that only has relay data: long poolVersion wraps, unconnected sources stay away
+      await page.goto(`${srv.baseUrl}/cockpit`, { waitUntil: 'networkidle' })
+      await page.getByRole('combobox', { name: /分析范围|Scope/i }).first().click()
+      await page.getByRole('option', { name: /^MobileOverflowAuditSite/ }).first().click()
+      await page.getByText(longPoolVersion).first().waitFor({ state: 'visible', timeout: 8_000 })
+      await assertNoHorizontalOverflow(page, '/cockpit scoped to :tempSiteId (long poolVersion)')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+      expect(await page.locator('main').innerText()).not.toMatch(/App Store|GitHub/i)
 
       // 4. /share/:tempShareId (incognito 375x812 with long site name & long unbroken goal name)
       const shareCtx = await browser.newContext({ viewport: { width: 375, height: 812 } })
@@ -1049,7 +1141,7 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
     const page = await ctx.newPage()
     try {
       await loginViaUi(page, adminUser, adminPassV2)
-      await page.goto(`${srv.baseUrl}/websites/${siteId}`, { waitUntil: 'networkidle' })
+      await page.goto(`${srv.baseUrl}/websites/${siteId}?tab=connect`, { waitUntil: 'networkidle' })
 
       const keyRow = page.locator('table.dt tbody tr').filter({ hasText: 't2-ui-03-guard-key' }).first()
       await keyRow.waitFor({ state: 'visible' })

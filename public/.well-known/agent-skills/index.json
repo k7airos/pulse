@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "pulse-growth",
+      "type": "skill-md",
+      "description": "Decide the next growth step for a website from its Pulse analytics, then make the change in the project. Use when the user asks where to spend on ads or which channel to grow, how to improve SEO or GEO (being recommended by ChatGPT, Perplexity, Doubao…), why visitors do not convert, or whether a change worked; also when adding Pulse tracking to a project. 适用于：投放怎么调、预算往哪加、SEO/GEO 怎么优化、AI 为什么不推荐我、转化为什么低、改了有没有用、接入 Pulse 埋点。Needs the Pulse MCP server.",
+      "url": "/.well-known/agent-skills/pulse-growth/SKILL.md",
+      "digest": "sha256:6fc1470f4d3f5458cadd422891b59b762a3d8f6821788c098ef924ad60471b99"
+    }
+  ]
+}

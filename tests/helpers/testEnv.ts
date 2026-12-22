@@ -45,6 +45,9 @@ import vocIndexGet from '../../server/routes/v1/voc/index.get'
 import vocIndexPost from '../../server/routes/v1/voc/index.post'
 import siteAttributionGet from '../../server/routes/v1/websites/[id]/attribution.get'
 import siteBreakdownGet from '../../server/routes/v1/websites/[id]/breakdown.get'
+import siteChangeDelete from '../../server/routes/v1/websites/[id]/changes/[changeId].delete'
+import siteChangesGet from '../../server/routes/v1/websites/[id]/changes.get'
+import siteChangesPost from '../../server/routes/v1/websites/[id]/changes.post'
 import siteCockpitGet from '../../server/routes/v1/websites/[id]/cockpit.get'
 import siteEventsGet from '../../server/routes/v1/websites/[id]/events.get'
 import siteFunnelDelete from '../../server/routes/v1/websites/[id]/funnels/[funnelId].delete'
@@ -58,6 +61,7 @@ import siteGoalsPost from '../../server/routes/v1/websites/[id]/goals.post'
 import siteDelete from '../../server/routes/v1/websites/[id]/index.delete'
 import siteIndexGet from '../../server/routes/v1/websites/[id]/index.get'
 import sitePatch from '../../server/routes/v1/websites/[id]/index.patch'
+import siteInsightsGet from '../../server/routes/v1/websites/[id]/insights.get'
 import siteInterestGet from '../../server/routes/v1/websites/[id]/interest.get'
 import siteKeysPost from '../../server/routes/v1/websites/[id]/keys.post'
 import siteMetricsGet from '../../server/routes/v1/websites/[id]/metrics.get'
@@ -167,6 +171,10 @@ export async function startTestServer(): Promise<TestServer> {
   router.get('/v1/websites/:id/breakdown', siteBreakdownGet)
   router.get('/v1/websites/:id/retention', siteRetentionGet)
   router.get('/v1/websites/:id/attribution', siteAttributionGet)
+  router.get('/v1/websites/:id/insights', siteInsightsGet)
+  router.get('/v1/websites/:id/changes', siteChangesGet)
+  router.post('/v1/websites/:id/changes', siteChangesPost)
+  router.delete('/v1/websites/:id/changes/:changeId', siteChangeDelete)
   router.get('/v1/websites/:id/cockpit', siteCockpitGet)
   router.get('/v1/websites/:id/goals', siteGoalsGet)
   router.post('/v1/websites/:id/goals', siteGoalsPost)

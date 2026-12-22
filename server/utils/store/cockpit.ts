@@ -41,6 +41,8 @@ function num(v: unknown): number {
 
 export interface GoalBreakdownRow {
   id: string
+  /** Name of the site, when the list covers all of them. */
+  site?: string
   name: string
   type: 'path' | 'event'
   value: string
@@ -408,10 +410,10 @@ export function buildCockpit(opts: {
     `).get(startDay, endDay) as { uv: number }
     siteTotals.visitors = Number(uvRow?.uv || 0)
 
-    const siteIds = (sqlite.prepare('SELECT id FROM websites ORDER BY created_at ASC, id ASC').all() as Array<{ id: string }>).map(s => s.id)
-    const statsBySite = getStatsForSites(siteIds, startDay, endDay)
+    const sites = sqlite.prepare('SELECT id, name FROM websites ORDER BY created_at ASC, id ASC').all() as Array<{ id: string, name: string }>
+    const statsBySite = getStatsForSites(sites.map(s => s.id), startDay, endDay)
     const globalConvVisitors = new Set<string>()
-    for (const sid of siteIds) {
+    for (const { id: sid, name: site } of sites) {
       const siteUv = statsBySite.get(sid)?.visitors || 0
       const goals = listGoals(sid)
       goalCount += goals.length
@@ -422,6 +424,7 @@ export function buildCockpit(opts: {
         goalConversions += st.conversions
         goalBreakdown.push({
           id: g.id,
+          site,
           name: g.name,
           type: g.type,
           value: g.value,
@@ -473,9 +476,16 @@ export function buildCockpit(opts: {
     ...vocData.summary,
   }
 
+  // Channels that ever sent something: the page leaves out the ones that never did instead of showing zeros.
+  const sources = (sqlite.prepare(`
+    SELECT channel FROM external_metrics_daily WHERE scope_id = ?
+    UNION SELECT channel FROM external_snapshots WHERE scope_id = ?
+  `).all(scopeId, scopeId) as Array<{ channel: string }>).map(r => r.channel)
+
   return {
     scopeId,
     range: { days: windowDays, startDay, endDay },
+    sources,
     header: {
       title: opts.title || 'Growth Cockpit',
       nodesOnline: num(latestSum.nodesOnline),

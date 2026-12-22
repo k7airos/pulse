@@ -240,6 +240,21 @@ export const openApiEn: Record<string, string> = {
     'Aggregates App Store, GitHub, zero-link multiplier, relay nodes, multi-end resonance curves, experiments, and VOC summary.',
   '可选：限定为单个站点视图': 'Optional: scope cockpit view to a single website',
 
+  // Diagnosis and recorded changes
+  '诊断：下一步该做什么': 'Diagnosis: what to do next',
+  '比较各来源、活动、页面、设备的转化，指出投放、SEO、GEO 与转化流失上值得做的事。每条结论带依据、样本量、可信度和建议动作；样本不够的分组只标记、不下结论。与 MCP 的 diagnose_* 工具结果一致。':
+    'Compares conversion across sources, campaigns, pages, and devices, and points out what is worth doing in acquisition, SEO, GEO, and conversion. Every finding carries evidence, sample size, confidence, and a suggested action; groups with too few visitors are marked, never judged. Same results as the diagnose_* MCP tools.',
+  '按哪个目标判断（默认完成人数最多的事件目标）': 'Goal to judge by (default: the event goal reached by most visitors)',
+  '结论的语言（默认 en）': 'Language of the findings (default: en)',
+  '改动记录及前后对比': 'Recorded changes with before/after comparison',
+  '每条改动附带前后各 7～28 天的访客数和转化率，以及同期其他访客的变化。':
+    'Each change comes with visitors and conversion rate for 7–28 days before and after, next to everyone else over the same days.',
+  '记录一次改动（collect / admin）': 'Record a change (collect / admin)',
+  'segment 取自诊断结论，表示这次改动针对哪一组访客；不填表示针对全站。day 默认今天（站点时区）。':
+    'segment comes from a finding and says which group of visitors the change targets; leave it out for site-wide changes. day defaults to today in the website timezone.',
+  '删除一条改动记录（admin）': 'Delete a recorded change (admin)',
+  '改动记录不存在': 'Change not found',
+
   // Experiments
   '列出实验': 'List experiments',
   '创建 A/B 或营销实验（admin）': 'Create an A/B or marketing experiment (admin)',

@@ -1,8 +1,16 @@
+import { backupDaily } from '../utils/backup'
+import { useSqlite } from '../utils/db'
 import { pruneAll } from '../utils/store/maintenance'
 
-/** Daily-ish cleanup of raw events according to each site's retention policy. */
+/** Every few hours: the day's database copy, then cleanup of raw events according to each site's retention policy. */
 export default defineNitroPlugin(() => {
-  const run = () => {
+  const run = async () => {
+    try {
+      await backupDaily(useSqlite()) // first, so that a mistyped retention setting can be undone
+    }
+    catch (e) {
+      console.error('[pulse] backup failed', e)
+    }
     try {
       const removed = pruneAll()
       for (const r of removed)
