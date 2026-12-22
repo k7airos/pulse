@@ -4,8 +4,9 @@
 #   docker compose exec pulse cat /data/BOOTSTRAP_ADMIN_KEY.txt
 services:
   pulse:
+    # The published image of this version. To run your own changes instead: docker compose up -d --build
+    image: ghcr.io/k7airos/pulse:0.4.0
     build: .
-    image: pulse:latest
     restart: unless-stopped
     ports:
       # Loopback only: put a reverse proxy with HTTPS (Caddy, nginx, …) in front.

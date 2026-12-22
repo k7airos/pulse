@@ -17,6 +17,7 @@
 - The website page keeps its tab, period and goal in the address. The cockpit tab is gone from it (use `/cockpit` and pick the site), and the embed code and keys moved from the overview to Connect.
 - Creating a website opens Connect instead of showing two keys at once. The API still returns both keys by default.
 - The cockpit shows only sources that sent data; its response gains `sources`, and `site` on goals in the all-sites view.
+- **`docker compose up -d` downloads the published image** (x86 and ARM) instead of building it on your server. To update, run `git pull` and `docker compose up -d`. `docker compose up -d --build` still runs your own changes.
 - Goal bars show the actual rate instead of filling up to the best goal.
 - `sourceKey` may be up to 400 characters long.
 
