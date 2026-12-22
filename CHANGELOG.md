@@ -23,6 +23,8 @@
 ### Fixed
 - Copy buttons work on plain-`http://` addresses, where browsers offer no clipboard API.
 - The GitHub chart legend in the cockpit names the right colors.
+- Notes under the names in the diagnosis tables wrap instead of touching the next column.
+- The diagnosis says "1 visitor came", not "1 visitors came".
 
 ## 0.4.0 — 2026-12-04
 
