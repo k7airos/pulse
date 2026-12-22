@@ -226,7 +226,7 @@ async function saveCost() {
 
     <div v-if="data" class="space-y-4 transition-opacity" :class="loading ? 'opacity-60' : ''">
       <p v-if="data.totals.visitors" class="max-w-[70ch] text-lg leading-relaxed text-highlighted">
-        <i18n-t v-if="data.goal" keypath="insights.leadText" tag="span" scope="global">
+        <i18n-t v-if="data.goal" keypath="insights.leadText" :plural="data.totals.visitors" tag="span" scope="global">
           <template #period>
             {{ periodText }}
           </template>
@@ -244,7 +244,7 @@ async function saveCost() {
           </template>
         </i18n-t>
         <template v-else>
-          {{ $t('insights.leadNoGoal', { period: periodText, visitors: formatNum(data.totals.visitors) }) }}
+          {{ $t('insights.leadNoGoal', { period: periodText, visitors: formatNum(data.totals.visitors) }, data.totals.visitors) }}
         </template>
         <span v-if="data.goal && data.totals.previous?.visitors" class="text-muted">
           {{ $t('insights.leadPrevious', { n: data.range.days, rate: pct(data.totals.previous.rate) }) }}

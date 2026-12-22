@@ -1,5 +1,7 @@
 # syntax=docker/dockerfile:1.7
-FROM node:22-alpine AS build
+# Always compiles on the machine's own CPU: the output is the same for x86 and ARM, and under emulation
+# this step takes minutes or never ends.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 
 WORKDIR /app
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -23,6 +25,8 @@ ENV HOST=0.0.0.0 \
     PULSE_DATA_DIR=/data
 COPY --from=build --chown=node:node /app/.output /app/.output
 RUN mkdir -p /data && chown node:node /data
+# Fails the build if the output has no SQLite binary for this image's CPU
+RUN node -e "new (require('/app/.output/server/node_modules/better-sqlite3'))(':memory:')"
 VOLUME /data
 USER node
 EXPOSE 3000

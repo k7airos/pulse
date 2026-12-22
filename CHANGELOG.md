@@ -17,12 +17,16 @@
 - The website page keeps its tab, period and goal in the address. The cockpit tab is gone from it (use `/cockpit` and pick the site), and the embed code and keys moved from the overview to Connect.
 - Creating a website opens Connect instead of showing two keys at once. The API still returns both keys by default.
 - The cockpit shows only sources that sent data; its response gains `sources`, and `site` on goals in the all-sites view.
+- **`docker compose up -d` downloads the published image** (x86 and ARM) instead of building it on your server. To update, run `git pull` and `docker compose up -d`. `docker compose up -d --build` still runs your own changes.
 - Goal bars show the actual rate instead of filling up to the best goal.
 - `sourceKey` may be up to 400 characters long.
 
 ### Fixed
 - Copy buttons work on plain-`http://` addresses, where browsers offer no clipboard API.
 - The GitHub chart legend in the cockpit names the right colors.
+- Publishing the Docker image no longer gets stuck. Pulse was compiled a second time under emulation for ARM, which never finished for 0.4.0, so that version has no image. Now it is compiled once for both.
+- Notes under the names in the diagnosis tables wrap instead of touching the next column.
+- The diagnosis says "1 visitor came", not "1 visitors came".
 
 ## 0.4.0 — 2026-12-04
 

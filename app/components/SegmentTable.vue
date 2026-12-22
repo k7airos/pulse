@@ -79,7 +79,7 @@ const interval = (r: SegmentRow) => t('insights.interval', { visitors: r.visitor
               <div class="truncate text-highlighted" :class="mono ? 'font-mono-tight' : 'text-[13px] font-medium'" :title="r.label">
                 {{ r.label }}
               </div>
-              <div v-if="average !== null && r.verdict !== 'average'" class="flex items-center gap-0.5 text-[11px] leading-4" :class="VERDICT[r.verdict].text">
+              <div v-if="average !== null && r.verdict !== 'average'" class="flex items-center gap-0.5 whitespace-normal text-[11px] leading-4" :class="VERDICT[r.verdict].text">
                 <UIcon v-if="VERDICT[r.verdict].icon" :name="VERDICT[r.verdict].icon" class="size-3 shrink-0" />
                 {{ r.verdict === 'unknown' ? (r.need ? $t('insights.need', { n: r.need }) : $t('insights.unknown')) : $t(`insights.${r.verdict}`) }}
               </div>
