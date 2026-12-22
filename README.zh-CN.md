@@ -1,124 +1,231 @@
 <div align="center">
-  <img src="./public/favicon.svg" width="64" height="64" alt="Pulse logo" />
+  <img src="./public/favicon.svg" width="72" height="72" alt="" />
   <h1>Pulse</h1>
-  <p><strong>自托管、Agent 优先的产品流量分析与增长营销平台 —— 仅依赖单个 SQLite 文件。</strong></p>
+  <p><strong>自托管的网站统计，直接告诉你下一步该做什么。</strong></p>
+  <p>Pulse 在你自己的服务器上统计访客和转化，然后指出哪个活动该减预算、哪个页面该先改、哪种设备上流失偏多。接上你自己的 AI，直接问就行。</p>
 
   <p>
     <a href="https://github.com/k7airos/pulse/actions/workflows/ci.yml"><img src="https://github.com/k7airos/pulse/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-    <a href="https://github.com/k7airos/pulse/releases"><img src="https://img.shields.io/github/v/release/k7airos/pulse?color=750EE4" alt="Release" /></a>
-    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-750EE4.svg" alt="MIT License" /></a>
-    <a href="https://www.npmjs.com/package/@akairos/nuxt-pulse"><img src="https://img.shields.io/npm/v/@akairos/nuxt-pulse?color=750EE4&label=%40akairos%2Fnuxt-pulse" alt="@akairos/nuxt-pulse on npm" /></a>
-    <img src="https://img.shields.io/badge/node-%3E%3D22-339933.svg" alt="Node >= 22" />
-    <img src="https://img.shields.io/badge/storage-SQLite-003B57.svg" alt="SQLite" />
-    <a href="./docs/AGENT.md"><img src="https://img.shields.io/badge/MCP-40_Tools-750EE4.svg" alt="MCP 40 Tools" /></a>
+    <a href="https://github.com/k7airos/pulse/releases"><img src="https://img.shields.io/github/v/release/k7airos/pulse?color=750EE4" alt="最新版本" /></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-750EE4.svg" alt="MIT 许可证" /></a>
+    <a href="./docs/AGENT.md"><img src="https://img.shields.io/badge/MCP-40_tools-750EE4.svg" alt="40 个 MCP 工具" /></a>
+    <a href="https://www.npmjs.com/package/@akairos/nuxt-pulse"><img src="https://img.shields.io/npm/v/@akairos/nuxt-pulse?color=750EE4&label=nuxt-pulse" alt="npm 上的 @akairos/nuxt-pulse" /></a>
   </p>
 
-  <p>
-    <a href="./README.md">English</a> · <strong>简体中文</strong>
-  </p>
+  <p><a href="./README.md">English</a> · <strong>简体中文</strong></p>
 
   <p>
+    <a href="#亮点">亮点</a> ·
     <a href="#快速开始">快速开始</a> ·
-    <a href="#接入-ai-agentmcp">MCP 与 Agent</a> ·
-    <a href="#埋点与外部渠道接入">埋点与渠道</a> ·
-    <a href="#环境变量配置">配置说明</a> ·
-    <a href="./docs/API.md">HTTP API</a> ·
-    <a href="./docs/MIGRATE_FROM_UMAMI.md">从 Umami 迁移</a>
+    <a href="#用法">用法</a> ·
+    <a href="#正式部署">正式部署</a> ·
+    <a href="#适不适合你">适不适合你</a> ·
+    <a href="#文档">文档</a>
   </p>
 </div>
 
----
+![诊断页：按重要程度排好的待办，每条都有数据依据和大致影响](./docs/screenshots/diagnosis-zh.png)
 
-Pulse 是**注重隐私的网站与产品统计**（浏览量、自定义事件、多步漏斗、留存），并且会**直接告诉你下一步做什么**：预算往哪挪、搜索和 AI 推荐（SEO / GEO）先改哪几页、访客在哪一步流失。用一条命令接上你自己的 AI，就能直接问它，它看到的结论和数字与页面上的完全一样。**增长驾驶舱**再汇总归因、A/B 实验、社群 VOC 反馈，以及 App Store、GitHub、X、中继节点等外部指标。无需部署 ClickHouse / Postgres / Redis，单文件 SQLite 开箱即用。
+<p align="center"><sub>本页的截图和示例结果都来自 Pulse 自带的<a href="#用演示数据试一试">演示数据</a>。</sub></p>
 
-![诊断](./docs/screenshots/insights-zh.png)
-
-| 站点报表与联动筛选 | 目标与转化漏斗 |
+| 你想知道 | Pulse 的回答 |
 | --- | --- |
-| ![报表](./docs/screenshots/report-zh.png) | ![目标与漏斗](./docs/screenshots/goals-zh.png) |
-| **多站点总览** | **增长驾驶舱** |
-| ![总览](./docs/screenshots/overview-zh.png) | ![增长驾驶舱](./docs/screenshots/cockpit-zh.png) |
+| 预算该往哪挪？ | Facebook 的 `summer-video` 花了 872，换来 1 个注册；邮件里的 `spring-launch` 花了 140，换来 32 个。先挪两三成，跑一周看看。 |
+| 人在哪里流失？ | 手机访客注册率 6.4%，其他设备 14%。追平的话，同样的流量大约多 77 个注册。 |
+| ChatGPT 给我带人了吗？ | AI 助手带来 181 个访客，转化率 25%，其他来源是 9.1%。其中 107 人来自 ChatGPT。他们常进的 `/changelog`、`/guide/config`、`/guide/install` 要保持最新。 |
+| 上次的改动有用吗？ | `/pricing` 换首屏之前转化率 9.6%，之后 26%。同一段时间，其他访客从 13% 降到 9.9%。 |
 
-> 以上截图均基于脚本生成的模拟演示数据渲染。
+## 亮点
 
-## 核心特性
+### 一张排好序的待办
 
-- **给结论，不只给图表：** 每条诊断说清一件要做的事，附上数据依据、样本量和大致影响。样本太少的分组会直接标明，不参与排名。改动上线后记一笔，满一周就能看到前后对比。
-- **直接问自己的 AI：** 每个站点的「接入」页给出可以直接粘贴的命令或配置，支持 Claude Code、Codex、Cursor、VS Code Copilot、Gemini CLI 和 Claude，密钥默认只能读这一个站点。每个 Pulse 还自带一份 [Agent Skill](https://agentskills.io)，教 AI 把结论落到你项目的代码里。
-- **Agent 优先架构（MCP + OpenAPI）：** 界面上的每一张图表与管理操作均由 `/v1/*` 驱动，提供中英双语 OpenAPI 3.0（`/v1/openapi.json`），并内置 **40 个权限隔离的 MCP 工具**，同时支持远程 Streamable HTTP（`/v1/mcp`）与本地 `stdio`（`pnpm mcp`）。
-- **产品增长驾驶舱（`/cockpit`）：** 在同一视图汇总站内流量与外部增长渠道——App Store 下载/曝光（支持滞后窗口对齐）、GitHub Stars 与 7d 访客、中继节点去重 DAU。只显示已经接入的来源。
-- **全漏斗转化与留存热力图：** 支持步骤时间窗约束的多步有序漏斗与多维度拆解对比（`?groupBy=channel|utm_source|device|country|experiment`），以及去重 DAU/WAU/MAU 粘性与不受原始事件清理影响的 `D0`–`D30` 留存队列。
-- **多触点归因与零链接归因倍率：** 完整覆盖 `utm_source` / `medium` / `campaign` / `term` / `content`，支持 `session`、`first_touch`、`last_non_direct` 归因模型，内置**零链接归因倍率**（`(官网直达 + 自然搜索) / 社媒短链`），量化口碑搜名与主页 Bio 引流放大效应。
-- **A/B 增长实验与社群 VOC：** 记录多变体曝光、点击与转化，自动计算提升率与双比例 Z 检验显著性（`pValue`、`significant95`）；集中管理并检索来自 X、GitHub、社群等渠道的用户反馈（VOC）。
-- **跨设备账号登录 + 最小权限 API Key：** 支持单管理员账号密码跨电脑登录（服务端 `scrypt` 哈希、`HttpOnly` 会话 Cookie、CSRF 校验与多设备会话管理/踢出），同时保留 `collect` / `read` / `admin` 作用域 API Key 供脚本与 Agent 调用。
-- **极简部署与默认隐私：** 单个 SQLite 文件（WAL 模式），无第三方运行时请求；前端埋点不种 Cookie，服务端不存原始 IP 与原始 User-Agent，入库前自动剥离非 UTM 查询参数。
-- **中英双语与全端响应式：** 完整支持简体中文 / English 切换、浅色 / 深色主题（`@akairos/design`）及桌面与移动端视口自适应。
+「**诊断**」把最近 28 天（时间可以自己选）的数据整理成一张待办。每条说清改哪一处，附上依据的数字；能估算的，还会写明改好大约值多少个转化。
 
----
+人数太少时，它不下结论。一组访客至少要有 20 人，差距达到三成，而且不太可能是碰巧（p < 0.01），才会被判为偏高或偏低。人数不够的，会写明大约还差多少人。
+
+**怎么用：** 打开站点，进入「**诊断**」，选好目标和时间。「**投放**」「**搜索与 AI**」「**转化**」里是各部分的图表和明细。
+
+### 直接问你自己的 AI
+
+你的 AI 通过 [MCP](https://modelcontextprotocol.io) 读到的结论和数字，与页面上完全一样。如果它就在你的项目里工作，还能打开对应的代码，把改法写出来。
+
+> **你：** 访客在哪一步流失最多？打开对应的代码，告诉我具体怎么改。
+>
+> **Claude Code：** **流失最多、确实在离开的一步是 `/guide/install`**：在看过多页但没注册的访问里，935 次到过这页，528 次在这里结束（56%，其他页平均 38%）。建议先修手机端（改动小），再改安装页和注册表单。［……］
+>
+> 手机访客注册率 6.4%（986 人中 63 人），其他设备 14%。追平的话，28 天大约多 77 个注册。
+>
+> 我看到的所有页面都缺 `viewport`，所以真机会按约 980px 的桌面宽度渲染，字和输入框都很小。在每个页面的 `<meta charset="utf-8">` 后面加：
+>
+> ```html
+> <meta name="viewport" content="width=device-width, initial-scale=1">
+> ```
+>
+> ［……］上线后我可以在 Pulse 记一笔，一周后对比效果。
+
+<sub>真实回答，有删节。Claude Code（Sonnet 5.6），演示项目里事先埋了几处毛病。</sub>
+
+![接入页：统计代码、可选的 AI 客户端，以及可以直接问的问题](./docs/screenshots/ask-your-ai-zh.png)
+
+**怎么用：** 打开「**接入**」，选你用的 AI，点「**生成命令**」，在项目文件夹里运行。Claude Code、Codex、Cursor、VS Code Copilot、Gemini CLI、Claude 网页和桌面版都有现成的配置，其他支持 MCP 的客户端可以用通用配置。ChatGPT 网页版只接受 OAuth 连接，Pulse 没有提供，请点「**复制诊断给 AI**」再粘贴过去。
+
+每个 AI 用一把单独的密钥，默认只能读这一个站点，外加记下改动和广告花费，改不了设置，也删不了数据。密钥随时可以吊销。
+
+### 看清 AI 助手给你带来了谁
+
+来自 ChatGPT、Perplexity、Gemini、Claude、Copilot、DeepSeek、豆包、Kimi 等 20 个 AI 助手的访问，单独算作一个来源。做 AI 推荐（GEO）可以像做搜索（SEO）一样看数据。
+
+![两张表：哪些 AI 助手带来访客，以及它们把人带到哪些页面](./docs/screenshots/ai-assistants-zh.png)
+
+**怎么用：** 打开「**诊断 → 搜索与 AI**」，能看到哪个 AI 在带人、推荐的是哪些页面、这些人转化得怎么样。搜索访客在减少的页面，以及搜索能找到、AI 却从不推荐的页面，也会列出来。
+
+### 按每个转化的成本比较活动
+
+转化率好看的活动，也可能是最贵的那个。填上每个活动花了多少，Pulse 就会算出每个转化的成本，告诉你预算往哪挪。
+
+![活动表：访客、转化率、花费和每个转化的成本](./docs/screenshots/campaigns-zh.png)
+
+**怎么用：** 给链接加上 [UTM 参数](#标记活动)，然后在「**诊断 → 投放**」里点「**填花费**」。也可以让你的 AI 代填。
+
+### 改完有没有用，一周后看结果
+
+记下改了什么、哪天上线。满一周后，Pulse 会对比前后的访客和转化率，旁边列出同一段时间里的其他访客。整站都在涨的时候，就不会误算成这次改动的功劳。
+
+![一笔改动记录：/pricing 改动前后的转化率，以及同期其他访客的变化](./docs/screenshots/before-after-zh.png)
+
+**怎么用：** 改动上线时，点对应结论旁边的「**记一笔改动**」，或者让你的 AI 记。
+
+### 常用报表都有
+
+- **站点报表：** 页面、来源、UTM 标记、国家和地区、语言、浏览器、设备。点任意一行，整页按它筛选；可以和上一周期或去年同期对比。
+- **目标与漏斗：** 任何事件或页面都能设为目标。漏斗严格按步骤顺序统计，可以限制步骤之间的间隔，并按渠道、设备、国家、UTM 来源或实验拆开看。
+- **留存：** 日、周、月活跃访客，以及第 0 天到第 30 天的回访比例。
+- **归因：** 按会话、首次触点或末次非直接来源计算，五个 UTM 参数都支持。零链接归因倍率拿直接访问加自然搜索，和 X 上的链接点击相比，估算不带链接的帖子带来多少人。
+- **实验与反馈：** A/B 实验自动算提升幅度和显著性；用户反馈原话按来源、情绪和处理状态归类。
+- **增长驾驶舱：** App Store 下载、GitHub 访客和 Star、你自己的指标，和网站数据放在一起看。
+- **全部有接口：** 每个实例自带 [OpenAPI 文档](./docs/API.md)，另有 40 个 MCP 工具、Webhook，以及 CSV 和 JSON 导入。
+- **中文和 English**，浅色和深色，电脑和手机都能用。
+
+| 站点报表 | 转化 |
+| --- | --- |
+| ![站点报表](./docs/screenshots/report-zh.png) | ![转化结论与漏斗](./docs/screenshots/conversion-zh.png) |
+| **全部站点** | **增长驾驶舱** |
+| ![全部站点总览](./docs/screenshots/overview-zh.png) | ![增长驾驶舱](./docs/screenshots/cockpit-zh.png) |
+
+### 小，而且数据在你手里
+
+- **一个容器，一个 SQLite 文件。** 不需要 PostgreSQL、ClickHouse 或 Redis，小站点大约占 100 MB 内存。
+- **统计脚本 4.5 KB**（gzip 后 1.7 KB），不使用 Cookie。它会在浏览器的 `localStorage` 里存一个随机的访客 ID 和会话 ID，是否需要征得同意，请按你适用的规定判断。
+- **尽量少存。** IP 地址和原始 User-Agent 从不保存，网址里 UTM 以外的参数入库前就会去掉，已知的爬虫不计入。
+- **每天一份备份。** 升级要改动已有数据之前，也会先备份。
 
 ## 快速开始
 
-### Docker Compose（推荐）
+需要先装好带 Compose 的 [Docker](https://docs.docker.com/get-started/get-docker/)。
+
+1. **启动 Pulse。** 下面的命令会生成一个随机密码，下载并启动 Pulse，最后把密码显示出来。
+
+   ```bash
+   git clone https://github.com/k7airos/pulse.git && cd pulse
+   echo "PULSE_ADMIN_PASSWORD=$(openssl rand -hex 12)" > .env
+   docker compose up -d
+   cat .env
+   ```
+
+   打开 <http://127.0.0.1:4592>，用 `admin` 和这个密码登录，登录后可以改密码。
+
+   装在服务器上时，Pulse 只监听服务器本机。可以[在前面加上 HTTPS](#https)，或者在自己的电脑上开一条隧道：`ssh -L 4592:127.0.0.1:4592 you@your-server`。
+
+2. **添加网站。** 点「**创建站点**」。Pulse 会打开「**接入**」，里面有一行这样的代码，放进每个页面的 `<head>`：
+
+   ```html
+   <script defer src="https://pulse.example.com/script.js" data-website-id="ws_…"></script>
+   ```
+
+   浏览量从这时开始统计，单页应用切换路由也会算。
+
+3. **告诉它什么算成功。** 注册、付款或下载成功时调用一次：
+
+   ```js
+   window.pulse?.track('signup')
+   ```
+
+   收到第一次之后，「**诊断**」里会出现一个按钮，点一下就把它设为目标。`/thanks` 这样的页面也能当目标：「**概览 → 目标转化 → 添加目标**」。
+
+4. **开始问。** 回到「**接入**」，选你用的 AI，点「**生成命令**」，在项目文件夹里运行，然后问它：
+
+   > 看一下我网站最近的数据，接下来最该做的三件事是什么？
+
+### 用演示数据试一试
+
+这条命令会加入 10 个示例站点和 8 周的访问数据，请在新装的 Pulse 上运行。大约需要 5 分钟，电脑上要有 Node.js。
 
 ```bash
-git clone https://github.com/k7airos/pulse.git && cd pulse
-
-# 可选：直接通过环境变量预置跨设备管理员账号（密码至少 12 位）
-export PULSE_ADMIN_USERNAME=admin
-export PULSE_ADMIN_PASSWORD='change-me-to-a-strong-password'
-
-docker compose up -d
+node scripts/seed-demo.mjs http://127.0.0.1:4592 "$(docker compose exec -T pulse cat /data/BOOTSTRAP_ADMIN_KEY.txt)"
 ```
 
-打开 <http://127.0.0.1:4592>，即可在任意电脑使用管理员账号密码登录。
+## 用法
 
-> **未设置 `PULSE_ADMIN_PASSWORD`？** 读取首次启动自动生成的初始引导 Key，在网页端完成一次性管理员账号初始化即可：
-> ```bash
-> docker compose exec pulse cat /data/BOOTSTRAP_ADMIN_KEY.txt
-> ```
+下面用 `https://pulse.example.com` 代表你的 Pulse 地址。单个站点的 API 密钥在「**接入**」里创建，能用于全部站点的在首页的「**全局密钥**」里创建。
 
-数据持久化在 `pulse-data` 卷中。容器默认仅监听本机回环 `127.0.0.1:4592`，生产环境请在前方配置带 HTTPS 的反向代理（如 Caddy 或 Nginx）：
+### 记录事件
 
-```caddyfile
-pulse.example.com {
-    reverse_proxy 127.0.0.1:4592
-}
+```js
+window.pulse?.track('signup', { plan: 'pro', billing: 'annual' })
 ```
 
-接入可信反向代理后，请设置环境变量 `PULSE_TRUST_PROXY=1`，以便限流与国家/地区解析读取真实客户端 IP。
+在 script 标签上加 `data-do-not-track="true"`，就会跳过在浏览器里要求不被跟踪的访客。
 
-### 源码直接运行（Node.js 22+）
+Nuxt 项目可以用模块代替 script 标签，装好后任何地方都能直接调用 `trackPulseEvent()` 和 `trackPulsePageview()`：
 
 ```bash
-pnpm install
-pnpm build
-PULSE_DATA_DIR=./.data PORT=4592 node .output/server/index.mjs
+pnpm add @akairos/nuxt-pulse
 ```
 
----
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['@akairos/nuxt-pulse'],
+  pulse: { host: 'https://pulse.example.com', websiteId: 'ws_…' },
+})
+```
 
-## 接入 AI Agent（MCP）
+其他选项见 [`packages/nuxt-pulse`](./packages/nuxt-pulse)。
 
-在 Pulse 里打开站点，进入「接入」，选你用的 AI，把显示的内容粘贴过去。Claude Code 是这两条：
+### 标记活动
+
+Pulse 靠链接里的 UTM 参数识别活动：
+
+```text
+https://your-site.com/?utm_source=newsletter&utm_medium=email&utm_campaign=spring-launch
+```
+
+花费可以在「**诊断 → 投放 → 填花费**」里填，也可以按天上报。`sourceKey` 依次是来源、媒介和活动名：
+
+```bash
+curl -X POST "https://pulse.example.com/v1/channels/ingest" \
+  -H "Authorization: Bearer $COLLECT_KEY" -H "Content-Type: application/json" \
+  -d '{
+    "websiteId": "site_…",
+    "channel": "ads",
+    "sourceKey": "newsletter / email / spring-launch",
+    "day": "2026-12-01",
+    "metrics": { "spend": 42.5 }
+  }'
+```
+
+### 手动接入 AI
+
+「**接入**」会替你填好地址和密钥。以 Claude Code 为例，生成的是这两条：
 
 ```bash
 claude mcp add --transport http pulse https://pulse.example.com/v1/mcp --header "Authorization: Bearer pk_live_…"
-npx skills add https://pulse.example.com -y -a claude-code   # 可选：教 AI 怎么读诊断、怎么落到代码上
+npx skills add https://pulse.example.com -y -a claude-code
 ```
 
-然后直接问，例如：
+第二条可以不装。它会安装你的 Pulse 自带的 [Agent Skill](https://agentskills.io)，教 AI 怎么读诊断、怎么把结论落到你项目的代码里。
 
-> 看一下我网站最近的数据，接下来最该做的三件事是什么？
->
-> 访客在哪一步流失最多？打开对应的代码，告诉我具体怎么改。
-
-ChatGPT 网页版只接受 OAuth 授权的连接，请在「诊断」页点「复制诊断给 AI」再粘贴过去。ChatGPT 桌面版读的是 Codex 的配置。
-
-MCP 服务基于官方 `@modelcontextprotocol/sdk`，权限（`read` / `collect` / `admin`）和单站点隔离与 REST API 一致。每把密钥只看得到自己能用的工具。
-
-### 方式一：远程 Streamable HTTP（`/v1/mcp`）
-
-其他支持 HTTP MCP 的客户端：
+其他客户端大多认这种格式：
 
 ```json
 {
@@ -126,75 +233,35 @@ MCP 服务基于官方 `@modelcontextprotocol/sdk`，权限（`read` / `collect`
     "pulse": {
       "type": "http",
       "url": "https://pulse.example.com/v1/mcp",
-      "headers": {
-        "Authorization": "Bearer pk_live_yourScopedApiKey"
-      }
+      "headers": { "Authorization": "Bearer pk_live_…" }
     }
   }
 }
 ```
 
-### 方式二：本地 `stdio`（`pnpm mcp`）
+每把密钥只看得到自己能用的工具：
 
-```json
-{
-  "mcpServers": {
-    "pulse": {
-      "command": "node",
-      "args": ["/absolute/path/to/pulse/server/mcp/stdio.ts"],
-      "env": {
-        "PULSE_DATA_DIR": "/absolute/path/to/pulse/.data",
-        "PULSE_MCP_API_KEY": "pk_live_yourScopedApiKey"
-      }
-    }
-  }
-}
-```
-
-| 工具分组 | 所需权限 | 数量 | 覆盖能力 |
+| 工具 | 权限 | 数量 | 用途 |
 | --- | --- | --- | --- |
-| **诊断** | `read`（`log_change` 需要 `collect`） | 5 | 投放、SEO/GEO、转化的下一步建议；改动记录与前后对比 |
-| **流量与留存分析** | `read` | 12 | 多站点总览、站点全量报表、维度拆解、时间序列、留存队列、多触点归因、漏斗、目标、页面热度 |
-| **增长驾驶舱与 VOC** | `read` | 6 | 增长驾驶舱聚合、外部渠道与指标查询、实验列表与显著性结果、VOC 反馈检索 |
-| **数据与指标写入** | `collect` | 5 | 单条/批量埋点事件、外部渠道日指标与节点快照写入、实验变体数据录入、VOC 反馈提交 |
-| **站点与增长管理** | `admin` | 12 | 创建/修改/清理站点、管理目标/漏斗/分享链接/API Key、渠道连接器、CSV/JSON 导入、实验与 VOC 流转 |
+| 诊断 | `read`，记改动要 `collect` | 5 | 下一步做什么、改动记录和效果 |
+| 统计 | `read` | 12 | 报表、维度拆解、留存、归因、漏斗、目标 |
+| 增长与反馈 | `read` | 6 | 增长驾驶舱、外部渠道、实验、用户反馈 |
+| 写入数据 | `collect` | 5 | 事件、渠道指标、实验结果、反馈 |
+| 管理 | `admin` | 12 | 站点、目标、漏斗、分享链接、密钥、导入 |
 
-完整的 40 个工具清单与调用示例请参阅 [docs/AGENT.md](./docs/AGENT.md)。
+完整清单，以及怎么用 `stdio` 在本机运行 MCP 服务，见 [docs/AGENT.md](./docs/AGENT.md)。
 
----
+### 分享报表
 
-## 埋点与外部渠道接入
+「**设置 → 只读分享链接 → 创建分享链接**」会生成一个页面，拿到链接的人不用登录就能看，但什么都改不了。
 
-### 1. 网页脚本埋点（`< 5 KB`）
+### 接入其他数据
 
-```html
-<script defer src="https://pulse.example.com/script.js"
-  data-website-id="ws_xxxxxxxx"
-  data-auto-track="true"></script>
-```
-
-发送自定义事件（添加 `data-do-not-track="true"` 可遵循浏览器 DNT 设置）：
-
-```js
-window.pulse?.track('signup', { plan: 'pro', billing: 'annual' })
-```
-
-### 2. Nuxt 模块（`@akairos/nuxt-pulse`）
+App Store、GitHub、X 或你自己的指标，可以通过接口、带签名的 Webhook，或 CSV 和 JSON 导入（「**增长驾驶舱 → 外部接入**」）放进增长驾驶舱：
 
 ```bash
-pnpm add @akairos/nuxt-pulse
-```
-
-自动追踪路由切换（基于 `sendBeacon` 免预检上报），自动导入 `trackPulseEvent` 与 `trackPulsePageview`。详见 [`packages/nuxt-pulse`](./packages/nuxt-pulse)。
-
-### 3. 外部渠道数据接入与 Webhook
-
-可通过 REST 接口、CSV/JSON 批量导入、`x-pulse-signature` HMAC-SHA256 签名 Webhook（`POST /v1/channels/webhook/:provider`）或驾驶舱右上角「外部接入」弹窗，将 App Store、GitHub、X 或中继节点指标汇入增长驾驶舱：
-
-```bash
-curl -s -X POST "https://pulse.example.com/v1/channels/ingest" \
-  -H "Authorization: Bearer $COLLECT_KEY" \
-  -H "Content-Type: application/json" \
+curl -X POST "https://pulse.example.com/v1/channels/ingest" \
+  -H "Authorization: Bearer $COLLECT_KEY" -H "Content-Type: application/json" \
   -d '{
     "channel": "appstore",
     "sourceKey": "acme-ios",
@@ -204,70 +271,67 @@ curl -s -X POST "https://pulse.example.com/v1/channels/ingest" \
   }'
 ```
 
-### 4. 广告花费
+### 调用接口
 
-给活动填上花费，诊断就会按每个转化的成本来比较，而不只看转化率。可以在「诊断 → 投放」里填，也可以让 AI 记，或者用接口上报：渠道是 `ads`，`sourceKey` 是对应的 UTM 标记。
-
-```bash
-curl -s -X POST "https://pulse.example.com/v1/channels/ingest" \
-  -H "Authorization: Bearer $COLLECT_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{ "websiteId": "site_…", "channel": "ads", "sourceKey": "google / cpc / brand", "day": "2026-12-01", "metrics": { "spend": 42.5 } }'
-```
-
----
-
-## 30 秒上手 HTTP API
+页面上的内容都能从 `/v1` 取到：
 
 ```bash
-export PULSE="http://127.0.0.1:4592"
-export KEY="pk_live_…"
-
-# 全部站点概览与全局增长驾驶舱
-curl -s "$PULSE/v1/overview" -H "x-api-key: $KEY"
-curl -s "$PULSE/v1/cockpit?days=7" -H "x-api-key: $KEY"
-
-# 下一步做什么：每条结论附依据、样本量和建议动作
-curl -s "$PULSE/v1/websites/$ID/insights?days=28&lang=zh" -H "x-api-key: $KEY"
-
-# 站点综合报表（支持环比对比与任意维度组合过滤）
-curl -s "$PULSE/v1/websites/$ID/report?days=7&compare=prev&device=mobile" -H "x-api-key: $KEY"
-
-# 留存队列、零链接归因倍率与按渠道拆解的漏斗转化
-curl -s "$PULSE/v1/websites/$ID/retention?range=30d" -H "x-api-key: $KEY"
-curl -s "$PULSE/v1/websites/$ID/attribution?days=14&model=first_touch" -H "x-api-key: $KEY"
-curl -s "$PULSE/v1/websites/$ID/funnels/$FUNNEL_ID?days=30&groupBy=channel" -H "x-api-key: $KEY"
+curl "https://pulse.example.com/v1/websites/site_…/insights?days=28&lang=zh" -H "x-api-key: pk_live_…"
 ```
 
-启动实例后可直接访问 `/docs` 查看交互式接口文档，完整路由表见 [docs/API.md](./docs/API.md)。
+| 想要什么 | 请求 |
+| --- | --- |
+| 下一步做什么 | `/v1/websites/:id/insights?days=28` |
+| 带筛选和对比的报表 | `/v1/websites/:id/report?days=7&compare=prev&device=mobile` |
+| 哪些人会回来 | `/v1/websites/:id/retention?range=30d` |
+| 转化从哪里来 | `/v1/websites/:id/attribution?days=14&model=first_touch` |
+| 全部站点概况 | `/v1/overview` |
 
----
+每个实例的 `/docs` 都有可以直接试的接口文档，全部接口见 [docs/API.md](./docs/API.md)。
 
-## 环境变量配置
+## 正式部署
 
-| 变量 | 默认值 | 说明 |
-| --- | --- | --- |
-| `PULSE_DATA_DIR` | `./.data`（Docker 内为 `/data`） | SQLite 数据库及 WAL 文件存储目录 |
-| `PULSE_ADMIN_USERNAME` | `admin` | 配合 `PULSE_ADMIN_PASSWORD` 首次启动预置的管理员用户名 |
-| `PULSE_ADMIN_PASSWORD` | — | 首次启动预置跨设备管理员密码（至少 12 位） |
-| `PULSE_ADMIN_EMAIL` | — | 可选的管理员邮箱 |
-| `PULSE_BOOTSTRAP_ADMIN_KEY` | 自动生成 | 固定初始全局管理员 API Key（至少 24 位）；未设置时生成并写入 `BOOTSTRAP_ADMIN_KEY.txt` |
-| `PULSE_ALLOW_OPEN_SETUP` | `0` | 设为 `1` 时，在尚无管理员账号时允许免 Bootstrap Key 调用 `/v1/auth/setup` |
-| `PULSE_SESSION_TTL_DAYS` | `30` | 浏览器登录会话有效期天数（`1`–`365`） |
-| `PULSE_COOKIE_SECURE` | 自动识别 HTTPS | 显式设为 `1` 或 `0` 可强制开启或关闭会话 Cookie 的 `Secure` 属性 |
-| `PULSE_TRUST_PROXY` | `0` | 前置可信反向代理时设为 `1`（启用 `X-Forwarded-For` / `X-Forwarded-Proto` / CDN 国家头读取） |
-| `PULSE_ENFORCE_ORIGIN` | `1` | 设为 `0` 可关闭浏览器匿名埋点上报对站点登记域名 `Origin` 的校验 |
-| `PULSE_WEBHOOK_ENC_KEY` | 自动生成 | 用于加密存储外部渠道 Webhook 密钥的主密钥（至少 16 位） |
-| `PULSE_RETENTION_DAYS` | `0`（永久保留） | 原始事件明细默认保留天数（每日汇总与留存队列长期保留；可在站点设置中单独覆盖） |
-| `PULSE_BACKUP_KEEP` | `7` | 数据目录的 `backups/` 里保留几份每日数据库备份（`0` = 不自动备份） |
-| `PULSE_MCP_API_KEY` | — | 本地 `stdio` MCP 模式（`pnpm mcp`）使用的 API Key |
-| `PORT` / `HOST` | `4592`（Docker 内为 `3000`） | 服务监听端口与绑定地址 |
+### HTTPS
+
+Pulse 监听 `127.0.0.1:4592`，前面要放一个反向代理。用 [Caddy](https://caddyserver.com) 的话：
+
+```caddyfile
+pulse.example.com {
+    reverse_proxy 127.0.0.1:4592
+}
+```
+
+再让 Pulse 信任这个代理。不设的话，所有访客看起来都来自代理：国家一栏是空的，而且所有人加起来，每分钟最多只记 180 条浏览和事件。
+
+```bash
+echo "PULSE_TRUST_PROXY=1" >> .env
+docker compose up -d
+```
+
+### 更新
+
+```bash
+git pull
+docker compose up -d
+```
+
+每个版本改了什么，见[更新日志](./CHANGELOG.md)。
+
+### 服务器配置
+
+镜像下载约 80 MB，64 位的 x86 和 ARM 服务器都能用。小站点大约占 100 MB 内存。存了 50 万条浏览和事件时，在一台笔记本上生成诊断约需 1 秒，Pulse 最多用到 600 MB。
 
 ### 备份
 
-Pulse 每天把数据库复制一份到数据目录的 `backups/`，保留最近 7 份。升级要改动已有数据时，也会先复制一份，没复制成就先不改。磁盘剩余空间不到数据库的两倍时不会备份。
+Pulse 每天把数据库复制一份到数据目录的 `backups/`，第一份在启动两分钟后生成，保留最近 7 份。升级要改动已有数据时，也会先复制一份，没复制成就先不改。磁盘剩余空间不到数据库的两倍时不会备份。
 
-要恢复某一份，先停掉 Pulse，删除 `pulse.sqlite-wal` 和 `pulse.sqlite-shm`，再用备份替换 `pulse.sqlite`。Docker 是这样：
+看看有哪些备份：
+
+```bash
+docker compose exec pulse ls /data/backups
+```
+
+要恢复某一份，先停掉 Pulse，删除 `pulse.sqlite-wal` 和 `pulse.sqlite-shm`，再用备份替换 `pulse.sqlite`：
 
 ```bash
 docker compose stop
@@ -277,29 +341,86 @@ docker compose up -d
 
 备份和数据库在同一块磁盘上，请另外存一份到别处。已删除的访问记录和站点，会留在旧备份里，直到旧备份被替换。
 
----
+### 配置
 
-## 隐私与安全
+这些都不设，Pulse 也能运行。需要的写进 `compose.yaml` 旁边的 `.env`。
 
-- **默认最小化采集：** 埋点脚本不使用 Cookie，不持久化客户端 IP 与原始 User-Agent，自动过滤爬虫流量，并在入库前剥离页面 URL 中的非 UTM 查询参数。
-- **适度而严密的纵深防御：** 绑定站点域名的 `Origin` 校验（拒绝 `Origin: null` 绕过）、流式请求体体积熔断（超限提前返回 `413`）、`scrypt` 密码哈希、`HttpOnly; SameSite=Lax` 会话与常量时间 CSRF 校验、代理感知限流与暴力枚举锁定、CSV 原型污染防护——同时保持合法浏览器免密埋点与公开分享页零阻碍可用。
-- 安全漏洞上报与运维加固清单请参阅 [SECURITY.md](./SECURITY.md)。
+<details>
+<summary><strong>全部设置</strong></summary>
 
----
+<br />
 
-## 本地开发与测试
+带 ● 的，`compose.yaml` 已经会传给 Pulse。其他的要自己加到它的 `environment` 里。
+
+| 设置 | | 默认值 | 作用 |
+| --- | --- | --- | --- |
+| `PULSE_ADMIN_USERNAME` | ● | `admin` | 第一次启动时创建的管理员账号名 |
+| `PULSE_ADMIN_PASSWORD` | ● | — | 管理员密码，至少 12 位。不设的话，用 `docker compose exec pulse cat /data/BOOTSTRAP_ADMIN_KEY.txt` 取出密钥，在浏览器里创建账号 |
+| `PULSE_ADMIN_EMAIL` | | — | 管理员邮箱，也可以用来登录 |
+| `PULSE_BOOTSTRAP_ADMIN_KEY` | ● | 自动生成 | 自己指定第一把管理员 API 密钥，至少 24 位。不设则自动生成，写入 `BOOTSTRAP_ADMIN_KEY.txt` |
+| `PULSE_TRUST_PROXY` | ● | `0` | 前面有你信任的反向代理，并且它会设置 `X-Forwarded-For` 和 `X-Forwarded-Proto` 时，设为 `1` |
+| `PULSE_RETENTION_DAYS` | ● | `0` | 原始访问记录保留多少天，`0` 为永久。每日汇总和留存数据不受影响，每个站点可以单独设置 |
+| `PULSE_BACKUP_KEEP` | ● | `7` | 保留几份每日备份，`0` 为不备份 |
+| `PULSE_SESSION_TTL_DAYS` | | `30` | 多少天后需要重新登录，`1` 到 `365` |
+| `PULSE_COOKIE_SECURE` | | 自动 | `1` 或 `0`，强制开启或关闭登录 Cookie 的 `Secure` 标记 |
+| `PULSE_ENFORCE_ORIGIN` | | `1` | 设为 `0` 后，未登记的域名也能给站点上报数据 |
+| `PULSE_WEBHOOK_ENC_KEY` | | 自动生成 | 用来加密保存的 Webhook 密钥，至少 16 位 |
+| `PULSE_ALLOW_OPEN_SETUP` | | `0` | 设为 `1` 后，还没有管理员时任何人都能创建管理员账号 |
+| `PULSE_MCP_API_KEY` | | — | 本机 `stdio` MCP 服务使用的密钥 |
+| `PULSE_DATA_DIR` | | `./.data`，Docker 里是 `/data` | 数据库存放位置 |
+| `PORT`、`HOST` | | `4592`，Docker 里是 `3000` | Pulse 监听的端口和地址 |
+
+</details>
+
+### 不用 Docker
+
+需要 Node.js 22 或更新版本，以及 [pnpm](https://pnpm.io)：
 
 ```bash
 pnpm install
-pnpm dev                                                        # 启动开发服务 http://localhost:4592
-pnpm typecheck                                                  # Nuxt + Vue 严格类型检查
-pnpm test                                                       # 运行单元、接口与安全回归测试（Vitest）
-pnpm test:e2e                                                   # 运行全量 4 层黑盒 E2E 与 Chromium UI 测试
-pnpm release                                                    # 交互式升版、更新 CHANGELOG、提交并打 v* Tag
-node scripts/seed-demo.mjs http://127.0.0.1:4592 <admin-key>    # 注入 8 周的模拟演示数据（约 5 分钟）
+pnpm build
+PULSE_DATA_DIR=./.data PORT=4592 node .output/server/index.mjs
 ```
 
-技术栈：Nuxt 4、Nitro、Nuxt UI、[`@akairos/design`](https://www.npmjs.com/package/@akairos/design)、`better-sqlite3`、Drizzle ORM、Zod、`@modelcontextprotocol/sdk`。
+### 安全
+
+密码用 scrypt 哈希保存，登录会话使用 `HttpOnly` Cookie 并带 CSRF 校验，浏览器上报会核对站点登记的域名，请求大小和频率都有上限。运维检查清单和漏洞上报方式见 [SECURITY.md](./SECURITY.md)。
+
+## 适不适合你
+
+**适合：** 你在经营自己的产品、文档站、商店或博客，想知道接下来该改什么，并且希望在自己的服务器上只跑一个小服务。如果你已经在用 AI 编程工具，会更顺手。
+
+**有这些需要，请选别的工具：**
+
+- **会话回放、热力图或功能开关。** [PostHog](https://github.com/PostHog/posthog) 有。
+- **多人账号和权限。** Pulse 只有一个管理员账号，其他人用只读链接或 API 密钥。
+- **导入以前的数据。** 目前没有从其他工具导入的功能。从 Umami 迁移的话，可以[两边同时跑一段时间](./docs/MIGRATE_FROM_UMAMI.md)，数字对上了再停掉旧的。
+- **搜索词、排名或广告点击。** 这些还得看 Search Console 和广告后台。
+
+另外，有些 AI 应用不会说明访客从哪里来，这部分访问会算作直接访问。
+
+## 文档
+
+- [AI Agent](./docs/AGENT.md)：MCP 配置、全部工具、怎么读诊断、`curl` 示例
+- [HTTP API](./docs/API.md)：全部接口、筛选条件和权限
+- [从 Umami 迁移](./docs/MIGRATE_FROM_UMAMI.md)
+- [Nuxt 模块](./packages/nuxt-pulse)
+- [安全](./SECURITY.md)与[更新日志](./CHANGELOG.md)
+
+## 本地开发
+
+```bash
+pnpm install
+pnpm dev
+```
+
+打开 <http://localhost:4592> 就能看到。`pnpm typecheck` 检查类型，`pnpm test` 跑单元、接口和安全测试，`pnpm test:e2e` 在真实浏览器里跑端到端测试。`docker compose up -d --build` 会用你手上的代码构建镜像并启动，构建大约需要 3 GB 内存。维护者用 `pnpm release` 发版。
+
+技术栈：Nuxt 4、Nitro、Nuxt UI、[`@akairos/design`](https://www.npmjs.com/package/@akairos/design)、`better-sqlite3`、Drizzle ORM、Zod 和 `@modelcontextprotocol/sdk`。
+
+## 参与贡献
+
+欢迎在 [Issues](https://github.com/k7airos/pulse/issues) 里报告问题、提想法，也欢迎提 PR。提 PR 之前，请先跑一遍 `pnpm typecheck`、`pnpm test` 和 `pnpm build`，CI 会检查同样的内容。安全问题请按 [SECURITY.md](./SECURITY.md) 上报，不要公开发 Issue。
 
 ## 许可证
 
