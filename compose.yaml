@@ -5,7 +5,7 @@
 services:
   pulse:
     # The published image of this version. To run your own changes instead: docker compose up -d --build
-    image: ghcr.io/k7airos/pulse:0.4.0
+    image: ghcr.io/k7airos/pulse:0.5.0
     build: .
     restart: unless-stopped
     ports:

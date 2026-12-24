@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-24
 
 ### Added
 - **Diagnosis (`GET /v1/websites/:id/insights`, Diagnosis tab):** Says what to do next for acquisition, search (SEO), AI assistants (GEO) and conversion. Each finding has its evidence, sample size, suggested action and rough effect; groups too small to judge are marked instead of ranked. The numbers behind it are shown as charts and tables.
