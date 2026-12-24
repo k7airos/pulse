@@ -1206,6 +1206,39 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
     }
   })
 
+  it('T2-UI-06: clicking a day in the trend narrows the page to it; clicking again, Back and reload behave', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const page = await ctx.newPage()
+    const day = clock.dayKey(-2)
+    const query = () => new URL(page.url()).search
+    const dates = () => page.locator('input[type="date"]').evaluateAll((els: HTMLInputElement[]) => els.map(e => e.value))
+    const bar = page.getByRole('button', { name: new RegExp(`^${day} `) })
+    try {
+      await page.goto(`${srv.baseUrl}/share/${shareId}`, { waitUntil: 'networkidle' })
+      await bar.click()
+      await page.waitForFunction(() => document.querySelectorAll('input[type="date"]').length === 2)
+      await page.locator('button[aria-pressed="true"]').waitFor({ state: 'visible' })
+      expect(await dates()).toEqual([day, day])
+      expect(query()).toBe(`?start=${day}&end=${day}`)
+      // the days around it stay visible
+      expect(await page.getByRole('button', { name: /^20\d\d-\d\d-\d\d / }).count()).toBe(7)
+
+      await page.reload({ waitUntil: 'networkidle' })
+      expect(await dates()).toEqual([day, day])
+
+      await bar.click()
+      await page.waitForFunction(() => !document.querySelector('input[type="date"]'))
+      expect(query()).toBe('')
+
+      await page.goBack()
+      await page.waitForFunction(() => document.querySelectorAll('input[type="date"]').length === 2)
+      expect(await dates()).toEqual([day, day])
+    }
+    finally {
+      await ctx.close()
+    }
+  })
+
   it('T2-UI-05: unauthenticated visit to /cockpit or /websites/:id redirects or prompts login without leaking site data', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
     const page = await ctx.newPage()

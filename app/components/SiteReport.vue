@@ -34,14 +34,40 @@ const { dimLabel, valueLabel } = useDim()
 const { api, error } = usePulseAdmin()
 const { describeError } = useApiError()
 
-type Period = 'd1' | 'd7' | 'd30' | 'd90' | 'custom'
 type Compare = 'none' | 'prev' | 'year'
+const DIMS: Dim[] = ['path', 'event', 'referrer', 'channel', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'browser', 'os', 'device', 'country', 'language']
 
-const period = ref<Period>('d7')
-const customFrom = ref('')
-const customTo = ref('')
-const compare = ref<Compare>('prev')
-const filters = ref<Record<string, string>>({})
+// 标签页只放“挑一个看”的同类维度；页面和事件常要对照着看，各占一块；手机上事件紧跟页面
+const CARDS: Array<{ tabs: Dim[], class: string }> = [
+  { tabs: ['path'], class: 'lg:col-span-3' },
+  { tabs: ['referrer', 'channel', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'], class: 'max-lg:order-1 lg:col-span-3' },
+  { tabs: ['event'], class: 'lg:col-span-2' },
+  { tabs: ['browser', 'os', 'device'], class: 'max-lg:order-1 lg:col-span-2' },
+  { tabs: ['country', 'language'], class: 'max-lg:order-1 lg:col-span-2' },
+]
+
+// 时间、对比和筛选都写在地址里：刷新、后退和发给别人的链接都停在同一处
+const route = useRoute()
+const router = useRouter()
+const q = (key: string) => typeof route.query[key] === 'string' ? route.query[key] || undefined : undefined
+const setQuery = (patch: Record<string, string | undefined>, replace = false) =>
+  router[replace ? 'replace' : 'push']({ query: { ...route.query, ...patch } })
+
+const MAX_DAYS = 366
+const validRange = (from?: string, to?: string) => isDay(from) && isDay(to) && from <= to && countDays(from, to) <= MAX_DAYS
+const custom = computed(() => validRange(q('start'), q('end')) ? { startDay: q('start')!, endDay: q('end')! } : null)
+const days = computed(() => {
+  const n = Number(q('days'))
+  return Number.isInteger(n) && n >= 1 && n <= MAX_DAYS ? n : 7
+})
+const compare = computed<Compare>({
+  get: () => (['none', 'year'] as const).find(c => c === q('compare')) ?? 'prev',
+  set: v => void setQuery({ compare: v === 'prev' ? undefined : v }),
+})
+const filters = computed<Record<string, string>>({
+  get: () => Object.fromEntries(DIMS.flatMap(k => q(k) ? [[k, q(k)!]] : [])),
+  set: v => void setQuery(Object.fromEntries(DIMS.map(k => [k, v[k]]))),
+})
 
 const report = ref<Report | null>(null)
 const funnels = ref<FunnelRow[]>([])
@@ -49,29 +75,86 @@ const funnelGroupBy = ref('')
 const loading = ref(false)
 const failure = ref('')
 const version = ref(0)
+/** What the trend draws. For a single day it keeps the days around it, so the day can be seen in place and changed. */
+const chart = shallowRef<Pick<Report, 'range' | 'series' | 'compare'> & { key: string } | null>(null)
 
 const readonly = computed(() => props.mode === 'share')
 
+const presetLabel = (n: number) => [1, 7, 30, 90].includes(n) ? t(`period.short_d${n}`) : t('insights.days', { n })
 const periodItems = computed(() => [
-  { label: t('period.short_d1'), value: 'd1' as const },
-  { label: t('period.short_d7'), value: 'd7' as const },
-  { label: t('period.short_d30'), value: 'd30' as const },
-  { label: t('period.short_d90'), value: 'd90' as const },
-  { label: t('period.custom'), value: 'custom' as const },
+  ...[...new Set([1, 7, 30, 90, days.value])].sort((a, b) => a - b).map(n => ({ label: presetLabel(n), value: String(n) })),
+  { label: t('period.custom'), value: 'custom' },
 ])
+const period = computed({
+  get: () => custom.value ? 'custom' : String(days.value),
+  set: v => void setQuery(v === 'custom'
+    ? { days: undefined, start: report.value?.range.startDay, end: report.value?.range.endDay }
+    : { days: v === '7' ? undefined : v, start: undefined, end: undefined }),
+})
+
+// ——— 自定义日期：填完整、填对了才查询 ———
+const from = ref('')
+const to = ref('')
+watch(custom, (c) => {
+  from.value = c?.startDay ?? ''
+  to.value = c?.endDay ?? ''
+}, { immediate: true })
+const today = computed(() => report.value ? new Date().toLocaleDateString('en-CA', { timeZone: report.value.range.tz }) : undefined)
+const rangeProblem = computed(() => {
+  if (!custom.value || !isDay(from.value) || !isDay(to.value))
+    return ''
+  if (from.value > to.value)
+    return t('period.reversed')
+  return countDays(from.value, to.value) > MAX_DAYS ? t('period.tooLong', { n: MAX_DAYS }) : ''
+})
+function applyDates() {
+  if (validRange(from.value, to.value))
+    void setQuery({ days: undefined, start: from.value, end: to.value }, true)
+}
+
+// ——— 点柱子只看那一天，再点一次回到原来的时间 ———
+const oneDay = computed(() => custom.value ? custom.value.startDay === custom.value.endDay : days.value === 1)
+/** The last period longer than a day, which is where "back" leads. */
+const wide = shallowRef<{ days?: string, start?: string, end?: string }>({})
+watch([custom, days], () => {
+  if (!oneDay.value)
+    wide.value = { days: q('days'), start: custom.value?.startDay, end: custom.value?.endDay }
+}, { immediate: true })
+const wideDays = computed(() => Number(wide.value.days) || 7)
+const wideLabel = computed(() => wide.value.start ? `${wide.value.start} → ${wide.value.end}` : presetLabel(wideDays.value))
+const selectedDay = computed(() => {
+  const r = report.value?.range
+  return r && r.startDay === r.endDay ? r.startDay : undefined
+})
+const backToWide = () => setQuery({ days: undefined, start: undefined, end: undefined, ...wide.value })
+function pickDay(day: string) {
+  if (day === selectedDay.value)
+    void backToWide()
+  else
+    void setQuery({ days: undefined, start: day, end: day })
+}
+
 const compareItems = computed(() => [
   { label: t('compare.none'), value: 'none' as const },
   { label: t('compare.prev'), value: 'prev' as const },
   { label: t('compare.year'), value: 'year' as const },
 ])
 
-const rangeQuery = computed<Record<string, string | number>>(() => {
-  if (period.value === 'custom')
-    return { startDay: customFrom.value, endDay: customTo.value } as Record<string, string | number>
-  return { days: Number(period.value.slice(1)) } as Record<string, string | number>
-})
-const customReady = computed(() => period.value !== 'custom' || (!!customFrom.value && !!customTo.value && customFrom.value <= customTo.value))
+const rangeQuery = computed((): Record<string, string | number> => custom.value ?? { days: days.value })
 const baseQuery = computed(() => ({ ...rangeQuery.value, ...filters.value }))
+
+/** The days to draw around a single day: the period it was picked from, or else the two weeks up to it. */
+function aroundQuery(): Record<string, string | number> {
+  const { start, end } = wide.value
+  const day = custom.value?.startDay
+  if (!day)
+    return { days: start ? 14 : wideDays.value }
+  if (start && end && start <= day && day <= end)
+    return { startDay: start, endDay: end }
+  if (!start && today.value && day <= today.value && day > addDays(today.value, -wideDays.value))
+    return { days: wideDays.value }
+  return { startDay: addDays(day, -13), endDay: day }
+}
 
 function qs(q: Record<string, string | number | undefined>) {
   const p = new URLSearchParams()
@@ -91,18 +174,27 @@ function get<T>(path: string, q: Record<string, string | number | undefined>): P
 }
 
 let seq = 0
-async function load() {
-  if (!customReady.value)
-    return
+/** `keepChart`: a single day inside the drawn period needs no new chart. */
+async function load(keepChart = false) {
   const mine = ++seq
   loading.value = true
   failure.value = ''
   try {
-    const q = { ...baseQuery.value, compare: compare.value === 'none' ? undefined : compare.value }
-    const r = await get<Report>('/report', q)
+    const shared = { ...filters.value, compare: compare.value === 'none' ? undefined : compare.value }
+    const key = JSON.stringify(shared)
+    const c = chart.value
+    const day = custom.value?.startDay ?? today.value
+    const drawn = keepChart && c?.key === key && !!day && c.range.startDay <= day && day <= c.range.endDay
+    const [r, around] = await Promise.all([
+      get<Report>('/report', { ...rangeQuery.value, ...shared }),
+      // Only decoration: without it the chart shows the day alone.
+      oneDay.value && !drawn ? get<Report>('/report', { ...aroundQuery(), ...shared }).catch(() => null) : null,
+    ])
     if (mine !== seq)
       return
     report.value = r
+    if (!oneDay.value || !drawn)
+      chart.value = { ...(around ?? r), key }
     version.value++
     emit('loaded', r)
     void loadFunnels(mine)
@@ -150,7 +242,7 @@ function removeFilter(k: string) {
 }
 const filterChips = computed(() => Object.entries(filters.value).map(([k, v]) => ({ key: k, label: `${dimLabel(k)}: ${valueLabel(k, v)}` })))
 
-watch([period, customFrom, customTo, compare, filters], () => void load(), { deep: true })
+watch(() => JSON.stringify([rangeQuery.value, compare.value, filters.value]), () => void load(true))
 watch(funnelGroupBy, () => void loadFunnels(seq))
 onMounted(() => void load())
 
@@ -176,18 +268,11 @@ const kpis = computed(() => {
   ]
 })
 
-const rangeLabel = computed(() => {
-  const r = report.value?.range
-  if (!r)
-    return ''
-  return r.startDay === r.endDay ? r.startDay : `${r.startDay} → ${r.endDay}`
-})
-const compareLabel = computed(() => {
-  const c = report.value?.compare
-  return c ? `${t(`compare.${c.mode}`)} · ${c.startDay} → ${c.endDay}` : ''
-})
+const span = (r: { startDay: string, endDay: string }) => r.startDay === r.endDay ? r.startDay : `${r.startDay} → ${r.endDay}`
+const rangeLabel = computed(() => report.value ? span(report.value.range) : '')
+const compareLabel = (c?: Report['compare']) => c ? `${t(`compare.${c.mode}`)} · ${span(c)}` : ''
 
-defineExpose({ reload: load })
+defineExpose({ reload: () => load() })
 </script>
 
 <template>
@@ -195,13 +280,18 @@ defineExpose({ reload: load })
     <!-- 工具栏 -->
     <div class="flex flex-wrap items-center gap-2">
       <UTabs v-model="period" :items="periodItems" :content="false" size="sm" variant="pill" class="w-auto" />
-      <template v-if="period === 'custom'">
-        <UInput v-model="customFrom" type="date" size="sm" class="w-36" :aria-label="$t('period.from')" />
-        <span class="text-xs text-muted">→</span>
-        <UInput v-model="customTo" type="date" size="sm" class="w-36" :aria-label="$t('period.to')" />
+      <template v-if="custom">
+        <div class="flex w-full items-center gap-2 sm:w-auto">
+          <UInput v-model="from" type="date" size="sm" class="min-w-0 flex-1 sm:w-36 sm:flex-none" :max="today" :aria-label="$t('period.from')" :aria-invalid="!!rangeProblem" @change="applyDates" />
+          <span class="text-xs text-muted">→</span>
+          <UInput v-model="to" type="date" size="sm" class="min-w-0 flex-1 sm:w-36 sm:flex-none" :max="today" :aria-label="$t('period.to')" :aria-invalid="!!rangeProblem" @change="applyDates" />
+        </div>
+        <UButton v-if="oneDay" size="sm" variant="soft" color="primary" icon="i-lucide-undo-2" class="text-xs" @click="backToWide()">
+          {{ $t('period.back', { range: wideLabel }) }}
+        </UButton>
       </template>
       <USelect v-model="compare" :items="compareItems" size="sm" class="w-36" :aria-label="$t('compare.label')" />
-      <span class="num hidden text-xs text-muted md:inline">{{ rangeLabel }}</span>
+      <span v-if="!custom" class="num hidden text-xs text-muted md:inline">{{ rangeLabel }}</span>
       <UButton
         class="ml-auto"
         size="sm"
@@ -215,6 +305,10 @@ defineExpose({ reload: load })
         @click="load()"
       />
     </div>
+
+    <p v-if="rangeProblem" class="text-xs text-[var(--pulse-down)]" role="alert">
+      {{ rangeProblem }}
+    </p>
 
     <!-- 已应用的筛选 -->
     <div v-if="filterChips.length" class="flex flex-wrap items-center gap-1.5" :aria-label="$t('filters.active')">
@@ -251,7 +345,7 @@ defineExpose({ reload: load })
             </div>
             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span class="num text-xl font-semibold leading-7 text-highlighted">{{ formatNum(k.value) }}</span>
-              <span v-if="report.compare" class="num text-[11px] text-muted">{{ formatNum(k.prev) }}</span>
+              <span v-if="report.compare" class="num text-[11px] text-muted" :title="compareLabel(report.compare)">{{ formatNum(k.prev) }}</span>
             </div>
           </div>
         </div>
@@ -261,47 +355,27 @@ defineExpose({ reload: load })
             <span class="flex flex-wrap items-center gap-3">
               <span class="flex items-center gap-1"><i class="inline-block h-2 w-2 rounded-sm bg-[var(--brand)]" />{{ $t('metric.pageviews') }}</span>
               <span class="flex items-center gap-1"><i class="inline-block h-0.5 w-3 bg-[var(--family-text)] opacity-60" />{{ $t('metric.visitors') }}</span>
-              <span v-if="report.compare" class="flex items-center gap-1">
-                <i class="inline-block h-0 w-3 border-t-[1.5px] border-dashed border-[var(--family-text-muted)]" />{{ compareLabel }}
+              <span v-if="chart?.compare" class="flex items-center gap-1">
+                <i class="inline-block h-0 w-3 border-t-[1.5px] border-dashed border-[var(--family-text-muted)]" />{{ compareLabel(chart.compare) }}
               </span>
             </span>
           </div>
-          <TrendChart :points="report.series" :compare="report.compare?.series" :height="150" />
+          <TrendChart v-if="chart" :points="chart.series" :compare="chart.compare?.series" :height="150" :selected="selectedDay" @pick="pickDay" />
         </div>
       </section>
 
       <!-- 排行：点击任意一行即作为全局筛选 -->
-      <div class="grid gap-3 lg:grid-cols-2">
+      <div class="grid gap-3 lg:grid-cols-6">
         <BreakdownCard
-          :tabs="['path', 'event']"
+          v-for="c in CARDS"
+          :key="c.tabs[0]"
+          :class="c.class"
+          :tabs="c.tabs"
           :seed="report.panels"
           :load="loadBreakdown"
           :version="version"
           :active="filters"
-          @pick="pick"
-        />
-        <BreakdownCard
-          :tabs="['referrer', 'channel', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']"
-          :seed="report.panels"
-          :load="loadBreakdown"
-          :version="version"
-          :active="filters"
-          @pick="pick"
-        />
-        <BreakdownCard
-          :tabs="['browser', 'os', 'device']"
-          :seed="report.panels"
-          :load="loadBreakdown"
-          :version="version"
-          :active="filters"
-          @pick="pick"
-        />
-        <BreakdownCard
-          :tabs="['country', 'language']"
-          :seed="report.panels"
-          :load="loadBreakdown"
-          :version="version"
-          :active="filters"
+          :empty="c.tabs[0] === 'event' && !filterChips.length ? $t('site.noEvents') : undefined"
           @pick="pick"
         />
       </div>

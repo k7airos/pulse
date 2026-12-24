@@ -10,8 +10,13 @@
 - **Ad spend:** Channel `ads` stores cost per campaign, so campaigns are compared by cost per conversion.
 - **Automatic backups:** One copy of the database a day in `backups/` inside the data directory. The 7 newest are kept (`PULSE_BACKUP_KEEP`, `0` turns it off).
 - **AI assistants as a traffic source:** Visits from ChatGPT, Perplexity, Gemini, Claude, Copilot, Doubao and others are the new channel `ai` instead of being mixed into referral, organic search or campaign.
+- **Click a day in the trend chart** to see the whole page for that day. The days around it stay in the chart, so another one is a click away; clicking the same day again, or "Back to…", returns to the period before. Also works from the keyboard and on share links.
 
 ### Changed
+- The overview and share pages keep period, comparison and filters in the address, so reloading, going back and sharing a link lead to the same view.
+- Events have their own card on the overview instead of a tab behind Pages, so both are visible at once.
+- "1 day" shows that day among the days before it instead of a single bar. The trend chart has a scale.
+- Deleting a goal or funnel takes a second click to confirm.
 - **History is reclassified once on upgrade:** visits from AI assistants move to `ai`, and paid tags such as `paid_social`, `cpm` or `display` move to `paid`. Earlier numbers for those channels change. The database is copied to `backups/` first; if that fails, for example because the disk is full, the change waits.
 - **MCP lists only the tools a key may use.** Before, a read-only key saw all of them and got an error when calling one.
 - The website page keeps its tab, period and goal in the address. The cockpit tab is gone from it (use `/cockpit` and pick the site), and the embed code and keys moved from the overview to Connect.
@@ -22,6 +27,10 @@
 - `sourceKey` may be up to 400 characters long.
 
 ### Fixed
+- "Custom" starts with the dates on screen instead of two empty fields, and says so when the start is after the end.
+- The retention and cockpit charts use the full width, and their labels are readable on phones.
+- Changing the period quickly no longer leaves numbers of the previous choice on the page.
+- Funnel segments show names such as "Organic search" instead of internal keys.
 - Copy buttons work on plain-`http://` addresses, where browsers offer no clipboard API.
 - The GitHub chart legend in the cockpit names the right colors.
 - Publishing the Docker image no longer gets stuck. Pulse was compiled a second time under emulation for ARM, which never finished for 0.4.0, so that version has no image. Now it is compiled once for both.

@@ -169,7 +169,10 @@
       "experiments": "Experiments",
       "voc": "VOC",
       "connect": "Connect"
-    }
+    },
+    "dayPick": "Click to show only this day",
+    "dayBack": "Click again to go back",
+    "noEvents": "No events in this period. Report actions such as clicks and sign-ups from your site to see them here."
   },
   "period": {
     "d1": "Last 1 day",
@@ -181,10 +184,13 @@
     "cmp_d1": "vs yesterday",
     "cmp_d7": "vs prior 7 days",
     "cmp_d30": "vs prior 30 days",
-    "short_d90": "90 days",
+    "short_d90": "90d",
     "custom": "Custom",
     "from": "From",
-    "to": "To"
+    "to": "To",
+    "back": "Back to {range}",
+    "reversed": "The start date must not be after the end date",
+    "tooLong": "Up to {n} days can be shown"
   },
   "metric": {
     "pageviews": "PV",

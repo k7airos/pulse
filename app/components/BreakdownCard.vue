@@ -17,6 +17,8 @@ const props = defineProps<{
   version: number
   /** Active filters, used to mark rows that are already applied. */
   active?: Partial<Record<string, string>>
+  /** Shown instead of "no data" when there are no rows. */
+  empty?: string
 }>()
 const emit = defineEmits<{ pick: [by: Dim, value: string] }>()
 
@@ -30,18 +32,27 @@ const loading = ref(false)
 const failed = ref(false)
 
 async function ensure(by: Dim) {
-  if (cache.value[by])
+  if (cache.value[by]) {
+    loading.value = false
     return
+  }
+  const version = props.version
+  const stale = () => version !== props.version || by !== current.value
   loading.value = true
   failed.value = false
   try {
-    cache.value = { ...cache.value, [by]: await props.load(by) }
+    const rows = await props.load(by)
+    // The period or a filter changed meanwhile: these rows answer an old question.
+    if (version === props.version)
+      cache.value = { ...cache.value, [by]: rows }
   }
   catch {
-    failed.value = true
+    if (!stale())
+      failed.value = true
   }
   finally {
-    loading.value = false
+    if (!stale())
+      loading.value = false
   }
 }
 
@@ -58,9 +69,12 @@ const countLabel = computed(() => current.value === 'event' ? t('site.count') : 
 </script>
 
 <template>
-  <section class="flex min-h-[15rem] min-w-0 flex-col rounded-lg border border-default bg-default">
+  <section class="flex min-w-0 flex-col rounded-lg border border-default bg-default" :class="tabs.length > 1 ? 'min-h-[15rem]' : 'lg:min-h-[15rem]'">
     <header class="flex min-h-10 items-center justify-between gap-2 border-b border-default px-2 py-1.5">
-      <div class="flex flex-wrap gap-0.5" role="tablist">
+      <h2 v-if="tabs.length === 1" class="px-1 text-xs font-semibold text-highlighted">
+        {{ dimLabel(current) }}
+      </h2>
+      <div v-else class="flex flex-wrap gap-0.5" role="tablist">
         <button
           v-for="tab in tabs"
           :key="tab"
@@ -85,7 +99,8 @@ const countLabel = computed(() => current.value === 'event' ? t('site.count') : 
         <button
           type="button"
           class="relative flex h-7 w-full cursor-pointer items-center gap-3 px-3 text-left text-[13px] hover:bg-elevated focus-visible:outline-2 focus-visible:outline-[var(--family-focus)]"
-          :title="$t('site.filterBy', { value: valueLabel(current, r.x) })"
+          :aria-pressed="active?.[current] === r.x"
+          :title="active?.[current] === r.x ? $t('filters.remove') : $t('site.filterBy', { value: valueLabel(current, r.x) })"
           @click="emit('pick', current, r.x)"
         >
           <span
@@ -109,7 +124,7 @@ const countLabel = computed(() => current.value === 'event' ? t('site.count') : 
       {{ $t('errors.requestFailed') }}
     </p>
     <p v-else class="px-3 py-8 text-center text-xs text-muted">
-      {{ $t('site.noData') }}
+      {{ empty || $t('site.noData') }}
     </p>
   </section>
 </template>

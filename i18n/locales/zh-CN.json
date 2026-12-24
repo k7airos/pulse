@@ -169,7 +169,10 @@
       "experiments": "实验",
       "voc": "VOC 反馈",
       "connect": "接入"
-    }
+    },
+    "dayPick": "点击只看这一天",
+    "dayBack": "再点一次返回",
+    "noEvents": "这段时间没有事件。在网站里上报点击、注册这类操作，就会出现在这里。"
   },
   "period": {
     "d1": "近 1 天",
@@ -184,7 +187,10 @@
     "short_d90": "90 天",
     "custom": "自定义",
     "from": "开始日期",
-    "to": "结束日期"
+    "to": "结束日期",
+    "back": "返回 {range}",
+    "reversed": "开始日期不能晚于结束日期",
+    "tooLong": "最多查看 {n} 天"
   },
   "metric": {
     "pageviews": "PV",
