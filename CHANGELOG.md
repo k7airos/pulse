@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- **Short videos in the cockpit:** Send numbers from Bilibili, Douyin, WeChat Channels and Xiaohongshu as `custom` metrics ([format](./docs/API.md#short-videos)). The daily trend shows views and engagements next to site visitors, GitHub visitors and `download_click` events, and the new Short Video tab lists every post per platform and marks what went wrong in the first 24–72 hours. `get_cockpit` returns the same as `shortVideo`.
+- **Social media diagnostics in the cockpit:** Send numbers from Bilibili, Douyin, WeChat Channels and Xiaohongshu as `custom` metrics ([format](./docs/API.md#short-videos)). The daily trend shows views and engagements next to site visitors, GitHub visitors and `download_click` events, and the new Social Diagnostics tab lists every post per platform with a sticky header and marks what went wrong in the first 24–72 hours. `/cockpit` now highlights its active navigation item, remembers the chosen website in `localStorage` and `?websiteId=`, and defaults to a website that has external channel data. `get_cockpit` returns the posts as `shortVideo`.
 
 ## 0.5.0 — 2026-12-24
 

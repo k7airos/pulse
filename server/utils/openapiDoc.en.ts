@@ -230,14 +230,14 @@ export const openApiEn: Record<string, string> = {
 
   // Cockpit
   '站点级增长驾驶舱': 'Website-scoped growth cockpit',
-  '返回指定站点的 App Store、GitHub、零链接倍率、中继节点快照、三端共振趋势、短视频作品诊断、漏斗、实验与 VOC 汇总。':
-    'Returns website-scoped App Store, GitHub, zero-link multiplier, relay snapshots, resonance chart, short-video check-up, funnels, experiments, and VOC summary.',
+  '返回指定站点的 App Store、GitHub、零链接倍率、中继节点快照、三端共振趋势、自媒体诊断、漏斗、实验与 VOC 汇总。':
+    'Returns website-scoped App Store, GitHub, zero-link multiplier, relay snapshots, resonance chart, social media diagnostics, funnels, experiments, and VOC summary.',
   '时间窗天数（1..90，默认 7）': 'Window length in days (1..90, defaults to 7)',
   'YYYY-MM-DD（起始日期）': 'YYYY-MM-DD (start day)',
   'YYYY-MM-DD（结束日期）': 'YYYY-MM-DD (end day)',
   '全局产品增长驾驶舱': 'Global product growth cockpit',
-  '聚合 App Store、GitHub、零链接倍率、中继节点、三端共振曲线、短视频作品诊断、实验与 VOC 摘要。':
-    'Aggregates App Store, GitHub, zero-link multiplier, relay nodes, multi-end resonance curves, short-video check-up, experiments, and VOC summary.',
+  '聚合 App Store、GitHub、零链接倍率、中继节点、三端共振曲线、自媒体诊断、实验与 VOC 摘要。':
+    'Aggregates App Store, GitHub, zero-link multiplier, relay nodes, multi-end resonance curves, social media diagnostics, experiments, and VOC summary.',
   '可选：限定为单个站点视图': 'Optional: scope cockpit view to a single website',
 
   // Diagnosis and recorded changes

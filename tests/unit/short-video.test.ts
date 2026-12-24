@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ingestChannelData } from '../../server/utils/store/channels'
+import { ingestChannelData, listConnectorsAndSummary } from '../../server/utils/store/channels'
 import { buildCockpit } from '../../server/utils/store/cockpit'
 import { ingestEvent } from '../../server/utils/store/events'
 import { useIsolatedPulseEnv } from '../helpers/testEnv'
@@ -96,5 +96,21 @@ describe('Short videos in the cockpit', () => {
     const by = Object.fromEntries(cockpit(site.id).shortVideo.posts.map(p => [p.postId, p]))
     expect([by.from!.inWindow, by.to!.inWindow, by.after!.inWindow, by.unknown!.inWindow]).toEqual([true, true, false, false])
     expect(by.unknown).toMatchObject({ publishedAt: null, hours: null })
+  })
+
+  it('lists per-scope active channels for default cockpit site selection while respecting site-scope filter', async () => {
+    const emptySite = await createTestSite()
+    const pastePlus = await createTestSite()
+    pushDaily(pastePlus.id, 'short_video_all', '2026-12-23', { views: 234, engagements: 6 })
+    ingestChannelData({ scopeId: pastePlus.id, channel: 'github', sourceKey: 'k7airos/PastePlus', records: [{ day: '2026-12-23', metrics: { visitors: 33, stars: 258 } }] })
+
+    const all = listConnectorsAndSummary(null)
+    const pasteScope = all.scopes.find(s => s.scopeId === pastePlus.id)
+    expect(pasteScope).toBeTruthy()
+    expect(pasteScope!.channels.sort()).toEqual(['custom', 'github'])
+    expect(all.scopes.find(s => s.scopeId === emptySite.id)).toBeUndefined()
+
+    const scoped = listConnectorsAndSummary(emptySite.id)
+    expect(scoped.scopes).toEqual([])
   })
 })

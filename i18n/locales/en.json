@@ -487,15 +487,15 @@
     "githubHelp": "u = unique repository visitors over {days}d; Stars and Forks are latest cumulative totals.",
     "zeroLinkHelp": "14-day ratio of (Direct + Organic Search) ÷ t.co referrals to measure word-of-mouth lift.",
     "relayHelp": "Today's deduplicated active relay users (populated via external ingest).",
-    "noSources": "This page brings together data from outside your site: App Store downloads, GitHub visitors and stars, relay nodes, short videos. Connect one with Ingest Data at the top right and its card appears.",
-    "tabVideo": "Short Video",
+    "noSources": "This page brings together data from outside your site: App Store downloads, GitHub visitors and stars, relay nodes, social media posts. Connect one with Ingest Data at the top right and its card appears.",
+    "tabVideo": "Social Diagnostics",
     "downloadClicks": "Download clicks",
     "videoViews": "Short-video views",
     "videoEngagements": "Short-video engagements"
   },
   "video": {
-    "title": "Short-Video 48h Check-up",
-    "help": "Hours {from}–{to} after publishing show best what is wrong with a video.\nLikely stuck: under {views} views after {from} hours.\nWeak opening: more than {leave}% leave within 3 seconds (Douyin reports 2 seconds).\nFew finish: completion below {finish}%.\nCTR beats: share of similar posts with a lower click-through rate. Platforms report different numbers; missing ones show “—”.",
+    "title": "Social Media Diagnostics",
+    "help": "Hours {from}–{to} after publishing show best what is wrong with a post.\nLikely stuck: under {views} views after {from} hours.\nWeak opening: more than {leave}% leave within 3 seconds (Douyin reports 2 seconds).\nFew finish: completion below {finish}%.\nCTR beats: share of similar posts with a lower click-through rate. Platforms report different numbers; missing ones show “—”.",
     "summary": "{posts} posts · {views} views · {flagged} flagged",
     "updated": "numbers from {time}",
     "platform": "Platform",
@@ -509,7 +509,7 @@
     "span": {
       "all": "All",
       "early": "Under {from}h",
-      "window": "{from}–{to}h check-up",
+      "window": "{from}–{to}h diagnostic",
       "later": "Over {to}h"
     },
     "age": "Published",
@@ -528,7 +528,7 @@
       "shares": "Shares",
       "follows": "Follows"
     },
-    "verdict": "Check-up",
+    "verdict": "Diagnosis",
     "signalStuck": "Likely stuck: under {n} views after {h}h",
     "signalLeave": "Weak opening: over {n}% exit in {s}s",
     "signalFinish": "Few finish: under {n}%",
@@ -540,9 +540,9 @@
     },
     "groupViews": "{n} views in total",
     "untitled": "Untitled",
-    "empty": "No short-video data yet",
-    "emptyHint": "Once the sync script pushes a snapshot of your posts to this website, each post is listed here per platform.",
-    "emptyHintGlobal": "The data is stored per website. Pick one at the top right; if none has any, wait for the sync script to push a snapshot.",
+    "empty": "No social diagnostics data yet",
+    "emptyHint": "Once the sync script pushes a snapshot of your posts to this website, each post and its diagnosis are listed here per platform.",
+    "emptyHintGlobal": "Social diagnostics data is stored per website. Pick one above; if none has any, wait for the sync script to push a snapshot.",
     "noMatch": "No posts match this filter"
   },
   "retention": {

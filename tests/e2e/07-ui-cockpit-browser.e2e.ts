@@ -770,68 +770,198 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
     expect(m.scrollWidth, `${label}: scrollWidth (${m.scrollWidth}) <= clientWidth (${m.clientWidth})`).toBeLessThanOrEqual(m.clientWidth)
   }
 
-  it('T1-UI-SV: short-video tab explains itself when empty, lists posts per platform, filters them and fits a phone', async () => {
-    const site = (await admin.post('/v1/websites', { name: 'VideoSite', domain: 'video.example', timezone: 'UTC' })).data.website
+  it('T1-UI-SV: social diagnostics tab, active nav, smart default site selection + memory, and sticky desktop header', async () => {
+    const plainSite = (await admin.post('/v1/websites', { name: 'PlainSite', domain: 'plain.example', timezone: 'UTC' })).data.website
+    const site = (await admin.post('/v1/websites', { name: 'PastePlus', domain: 'pasteplus.example', timezone: 'UTC' })).data.website
     const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
     const base = { film: 'cat-film', kind: 'video', capturedAt: hoursAgo(1), likes: 3, comments: 0, shares: 1, collects: 2 }
-    const viewports = [{ width: 1440, height: 900 }, { width: 375, height: 812 }]
     const pageErrors: string[] = []
 
-    for (const [i, viewport] of viewports.entries()) {
-      const ctx = await browser.newContext({ viewport })
-      const page = await ctx.newPage()
-      page.on('pageerror', (e: Error) => pageErrors.push(e.message))
-      const open = async () => {
-        await page.goto(`${srv.baseUrl}/cockpit`, { waitUntil: 'networkidle' })
-        await page.getByRole('combobox').filter({ visible: true }).first().click()
-        await page.getByRole('option', { name: 'VideoSite' }).click()
-        await page.getByRole('button', { name: /短视频诊病|^Short Video$/i }).click()
-        await page.waitForLoadState('networkidle')
-      }
-      const panel = page.getByTestId('short-video-panel')
+    try {
+      // Seed external channel data (custom + github => 2 channels, outranking single-channel sites) on PastePlus
+      // First verify empty state on PlainSite via explicit ?websiteId= query
+      const ctxDesktop = await browser.newContext({ viewport: { width: 1440, height: 900 } })
       try {
+        const page = await ctxDesktop.newPage()
+        page.on('pageerror', (e: Error) => pageErrors.push(e.message))
         await loginViaUi(page, adminUser, adminPassV2)
-        if (i === 0) {
-          await open()
-          await panel.getByText('short_video_posts').waitFor({ state: 'visible' })
 
-          const day = new Date().toISOString().slice(0, 10)
-          await admin.post('/v1/channels/ingest', { websiteId: site.id, channel: 'custom', mode: 'daily', sourceKey: 'short_video_all', day, metrics: { views: 640, engagements: 12 } })
-          await admin.post('/v1/channels/ingest', {
-            websiteId: site.id,
-            channel: 'custom',
-            mode: 'snapshot',
-            sourceKey: 'short_video_posts',
-            snapshot: { items: [
-              { ...base, platform: 'channels', postId: 'c1', title: 'Cat film', publishedAt: hoursAgo(40), views: 120, finish: 4.5, leave: 61, url: null },
-              { ...base, platform: 'xiaohongshu', postId: 'x1', title: 'Cat film XHS', publishedAt: hoursAgo(200), views: 520, url: 'https://www.xiaohongshu.com/explore/x1' },
-            ] },
-          })
-        }
-        await open()
-        const rows = panel.getByText(/^(视频号|WeChat Channels|小红书|Xiaohongshu)$/).filter({ visible: true })
-        await rows.first().waitFor({ state: 'visible' })
-        expect(await rows.count()).toBe(2)
-        expect(await panel.getByText(/疑似卡池|Likely stuck/).filter({ visible: true }).count()).toBe(1)
-        expect(await panel.getByText(/3 秒跳出超 50%|over 50% exit in 3s/).filter({ visible: true }).count()).toBe(1)
-        expect(await panel.getByText(/完播不到 10%|Few finish/).filter({ visible: true }).count()).toBe(1)
-        expect(await panel.innerText()).not.toMatch(/NaN|undefined|null|video\./)
-        await assertNoHorizontalOverflow(page, `/cockpit short video (${viewport.width})`)
+        await page.goto(`${srv.baseUrl}/cockpit?websiteId=${plainSite.id}`, { waitUntil: 'networkidle' })
+        // 1. Top nav "增长驾驶舱" button has aria-current="page" and distinct active brand color
+        const cockpitNav = page.locator('header a[aria-current="page"]').filter({ hasText: /增长驾驶舱|Growth Cockpit/i })
+        await cockpitNav.waitFor({ state: 'visible' })
+        const navColors = await page.evaluate(() => {
+          const activeEl = document.querySelector('header a[aria-current="page"]') as HTMLElement | null
+          const docsEl = Array.from(document.querySelectorAll('header a')).find(a => a.getAttribute('href') === '/docs') as HTMLElement | null
+          return {
+            activeColor: activeEl ? getComputedStyle(activeEl).color : '',
+            activeBg: activeEl ? getComputedStyle(activeEl).backgroundColor : '',
+            inactiveColor: docsEl ? getComputedStyle(docsEl).color : '',
+          }
+        })
+        expect(navColors.activeColor).not.toBe('')
+        expect(navColors.activeColor).not.toBe(navColors.inactiveColor)
 
-        await panel.getByRole('button', { name: /诊病窗口|check-up/ }).click()
-        expect(await rows.count()).toBe(1)
-
-        await page.getByRole('button', { name: /全漏斗转化|Full-Funnel/i }).click()
-        await page.locator('svg[data-chart-mode="resonance"]').waitFor({ state: 'visible' })
-        expect(await page.getByText(/短视频播放|Short-video views/).count()).toBeGreaterThan(0)
-        await assertNoHorizontalOverflow(page, `/cockpit resonance with short video (${viewport.width})`)
+        await page.getByRole('button', { name: /自媒体诊断|Social Diagnostics/i }).click()
+        const panel = page.getByTestId('short-video-panel')
+        await panel.getByText('short_video_posts').waitFor({ state: 'visible' })
+        expect(await page.locator('body').innerText()).not.toMatch(/诊病|check-up/i)
       }
       finally {
-        await ctx.close()
+        await ctxDesktop.close()
       }
+
+      // Now seed PastePlus with custom daily + 24 posts snapshot + github daily so table scrolls well past viewport
+      const day = new Date().toISOString().slice(0, 10)
+      await admin.post('/v1/channels/ingest', { websiteId: site.id, channel: 'github', mode: 'daily', sourceKey: 'k7airos/PastePlus', records: [{ day, metrics: { visitors: 88, stars: 260 } }] })
+      await admin.post('/v1/channels/ingest', { websiteId: site.id, channel: 'custom', mode: 'daily', sourceKey: 'short_video_all', day, metrics: { views: 640, engagements: 12 } })
+      const extraPosts = Array.from({ length: 22 }, (_, idx) => ({
+        ...base,
+        film: `archive-film-${idx}`,
+        platform: idx % 2 === 0 ? 'bilibili' : 'douyin',
+        postId: `arch-${idx}`,
+        title: `Archive Post #${idx + 1}`,
+        publishedAt: hoursAgo(100 + idx * 4),
+        views: 450 + idx * 10,
+        finish: 22,
+        leave: 31,
+        url: null,
+      }))
+      await admin.post('/v1/channels/ingest', {
+        websiteId: site.id,
+        channel: 'custom',
+        mode: 'snapshot',
+        sourceKey: 'short_video_posts',
+        snapshot: {
+          items: [
+            { ...base, platform: 'channels', postId: 'c1', title: 'Cat film', publishedAt: hoursAgo(40), views: 120, finish: 4.5, leave: 61, url: null },
+            { ...base, platform: 'xiaohongshu', postId: 'x1', title: 'Cat film XHS', publishedAt: hoursAgo(200), views: 520, url: 'https://www.xiaohongshu.com/explore/x1' },
+            ...extraPosts,
+          ],
+        },
+      })
+
+      const viewports = [{ width: 1440, height: 900 }, { width: 375, height: 812 }]
+      for (const [i, viewport] of viewports.entries()) {
+        const ctx = await browser.newContext({ viewport })
+        const page = await ctx.newPage()
+        page.on('pageerror', (e: Error) => pageErrors.push(e.message))
+        const panel = page.getByTestId('short-video-panel')
+        try {
+          await loginViaUi(page, adminUser, adminPassV2)
+
+          // Fresh visit to /cockpit (no query, no localStorage) auto-selects PastePlus and syncs ?websiteId=
+          await page.goto(`${srv.baseUrl}/cockpit`, { waitUntil: 'networkidle' })
+          await page.waitForFunction(expectedId => window.location.search.includes(`websiteId=${expectedId}`), site.id)
+          await page.getByTestId('cockpit-active-scope').filter({ hasText: 'PastePlus' }).waitFor({ state: 'visible' })
+          expect(await page.evaluate(() => window.localStorage.getItem('pulse_cockpit_scope'))).toBe(site.id)
+
+          await page.getByRole('button', { name: /自媒体诊断|Social Diagnostics/i }).click()
+          await panel.waitFor({ state: 'visible' })
+
+          const bodyText = await page.locator('body').innerText()
+          expect(bodyText).toContain('自媒体诊断')
+          expect(bodyText).not.toMatch(/诊病|check-up/i)
+          expect(await panel.getByText(/疑似卡池|Likely stuck/).filter({ visible: true }).count()).toBe(1)
+          expect(await panel.getByText(/3 秒跳出超 50%|over 50% exit in 3s/).filter({ visible: true }).count()).toBe(1)
+          expect(await panel.getByText(/完播不到 10%|Few finish/).filter({ visible: true }).count()).toBe(1)
+          expect(await panel.innerText()).not.toMatch(/NaN|undefined|null|video\./)
+          await assertNoHorizontalOverflow(page, `/cockpit social diagnostics (${viewport.width})`)
+
+          if (i === 0) {
+            // Desktop: verify sticky thead stays pinned at top during vertical scroll in light & dark mode without transparency
+            const scrollCheck = await page.evaluate(() => {
+              const scroller = document.querySelector('[data-testid="short-video-scroll"]') as HTMLElement | null
+              const thead = scroller?.querySelector('thead') as HTMLElement | null
+              const th = thead?.querySelector('th') as HTMLElement | null
+              if (!scroller || !thead || !th)
+                return null
+              const topBefore = th.getBoundingClientRect().top
+              const theadTopBefore = thead.getBoundingClientRect().top
+              const scrollerTop = scroller.getBoundingClientRect().top
+              scroller.scrollTop = 320
+              const thRect = th.getBoundingClientRect()
+              const topAfter = thRect.top
+              const theadTopAfter = thead.getBoundingClientRect().top
+              const hit = document.elementFromPoint(thRect.left + thRect.width / 2, thRect.top + thRect.height / 2)
+              const style = getComputedStyle(th)
+              return {
+                scrollHeight: scroller.scrollHeight,
+                clientHeight: scroller.clientHeight,
+                scrollTop: scroller.scrollTop,
+                scrollerTop,
+                topBefore,
+                topAfter,
+                theadTopBefore,
+                theadTopAfter,
+                bg: style.backgroundColor,
+                position: style.position,
+                hitTag: hit?.tagName || '',
+              }
+            })
+            expect(scrollCheck).not.toBeNull()
+            expect(scrollCheck!.scrollHeight).toBeGreaterThan(scrollCheck!.clientHeight + 150)
+            expect(scrollCheck!.scrollTop).toBeGreaterThanOrEqual(150)
+            expect(scrollCheck!.position).toBe('sticky')
+            expect(Math.abs(scrollCheck!.topAfter - scrollCheck!.topBefore)).toBeLessThanOrEqual(1)
+            expect(Math.abs(scrollCheck!.theadTopAfter - scrollCheck!.theadTopBefore)).toBeLessThanOrEqual(1)
+            expect(Math.abs(scrollCheck!.topAfter - scrollCheck!.scrollerTop)).toBeLessThanOrEqual(1)
+            expect(scrollCheck!.bg).toMatch(/^rgb\(/)
+            expect(scrollCheck!.hitTag).toBe('TH')
+
+            // Toggle theme (light <-> dark) and verify opposite mode sticky header opacity too
+            const darkBefore = await page.evaluate(() => document.documentElement.classList.contains('dark'))
+            const themeBtn = page.getByRole('button', { name: /深色模式|浅色模式|Switch to (dark|light) mode/i }).first()
+            await themeBtn.click()
+            await page.waitForFunction((exp: boolean) => document.documentElement.classList.contains('dark') === exp, !darkBefore)
+            const toggledBg = await page.evaluate(() => {
+              const th = document.querySelector('[data-testid="short-video-scroll"] thead th') as HTMLElement
+              const r = th.getBoundingClientRect()
+              const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+              return { bg: getComputedStyle(th).backgroundColor, hitTag: hit?.tagName || '' }
+            })
+            expect(toggledBg.bg).toMatch(/^rgb\(/)
+            expect(toggledBg.bg).not.toBe(scrollCheck!.bg)
+            expect(toggledBg.hitTag).toBe('TH')
+            await themeBtn.click()
+            await page.waitForFunction((exp: boolean) => document.documentElement.classList.contains('dark') === exp, darkBefore)
+          }
+          else {
+            // Mobile: desktop scroll container stays hidden, card layout renders cleanly
+            expect(await page.getByTestId('short-video-scroll').isVisible()).toBe(false)
+          }
+
+          await panel.getByRole('button', { name: /诊断窗口|diagnostic/i }).click()
+          const windowRows = panel.getByText(/^(视频号|WeChat Channels|小红书|Xiaohongshu|B 站|Bilibili|抖音|Douyin)$/).filter({ visible: true })
+          expect(await windowRows.count()).toBe(1)
+
+          await page.getByRole('button', { name: /全漏斗转化|Full-Funnel/i }).click()
+          await page.getByRole('button', { name: /各端走势|All sources/i }).click()
+          await page.locator('svg[data-chart-mode="resonance"]').waitFor({ state: 'visible', timeout: 8_000 })
+          expect(await page.getByText(/短视频播放|Short-video views/).count()).toBeGreaterThan(0)
+          await assertNoHorizontalOverflow(page, `/cockpit resonance with short video (${viewport.width})`)
+
+          if (i === 0) {
+            // Verify localStorage remembers user switching scope when navigating away and clicking top nav back to /cockpit
+            await page.getByRole('combobox', { name: /分析范围|Scope/i }).first().click()
+            await page.getByRole('option', { name: 'PlainSite' }).click()
+            await page.waitForFunction(expectedId => window.location.search.includes(`websiteId=${expectedId}`), plainSite.id, { timeout: 8_000 })
+            await page.goto(`${srv.baseUrl}/`, { waitUntil: 'networkidle' })
+            await page.getByRole('link', { name: /增长驾驶舱|Growth Cockpit/i }).click()
+            await page.waitForFunction(expectedId => window.location.search.includes(`websiteId=${expectedId}`), plainSite.id, { timeout: 8_000 })
+            await page.getByTestId('cockpit-active-scope').filter({ hasText: 'PlainSite' }).waitFor({ state: 'visible', timeout: 8_000 })
+          }
+        }
+        finally {
+          await ctx.close()
+        }
+      }
+      expect(pageErrors).toEqual([])
     }
-    expect(pageErrors).toEqual([])
-    expect((await admin.delete(`/v1/websites/${site.id}`)).status).toBe(200)
+    finally {
+      await admin.delete(`/v1/websites/${plainSite.id}`)
+      expect((await admin.delete(`/v1/websites/${site.id}`)).status).toBe(200)
+    }
   })
 
   it('T2-UI-02: mobile 375x812 viewport renders /cockpit and /websites/:id across all sub-tabs without horizontal overflow', async () => {
@@ -957,8 +1087,8 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
 
       await loginViaUi(page, adminUser, adminPassV2)
 
-      // 1. /cockpit across all 4 sub-tabs + chart toggles
-      await page.goto(`${srv.baseUrl}/cockpit`, { waitUntil: 'networkidle' })
+      // 1. /cockpit across all 4 sub-tabs + chart toggles (global scope fixture)
+      await page.goto(`${srv.baseUrl}/cockpit?websiteId=__global__`, { waitUntil: 'networkidle' })
       await page.getByText('524').first().waitFor({ state: 'visible', timeout: 8_000 })
       await assertNoHorizontalOverflow(page, '/cockpit full-funnel (asc)')
 

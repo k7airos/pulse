@@ -165,8 +165,11 @@ function fmt(ts: number | null) {
     </p>
 
     <template v-else>
-      <!-- 宽屏：一张表 -->
-      <div class="hidden overflow-x-auto lg:block">
+      <!-- 宽屏：一张表，独立滚动容器保持表头吸顶 -->
+      <div
+        class="hidden max-h-[max(20rem,calc(100dvh-16.5rem))] overflow-auto rounded-b-lg lg:block"
+        data-testid="short-video-scroll"
+      >
         <table class="dt video-table">
           <thead>
             <tr>
@@ -295,10 +298,26 @@ function fmt(ts: number | null) {
   padding-left: 16px;
 }
 
+.video-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.video-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: var(--family-surface);
+  box-shadow: inset 0 -1px 0 var(--family-border);
+  border-bottom: 0;
+}
+
 .video-table .group-head {
   position: static;
+  z-index: auto;
   max-width: 0;
-  background: var(--family-surface-raised);
+  background-color: var(--family-surface-raised);
   letter-spacing: 0;
 }
 </style>

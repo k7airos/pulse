@@ -5,6 +5,9 @@ const emit = defineEmits<{ logout: [] }>()
 const route = useRoute()
 const { isLoggedIn, user } = usePulseAdmin()
 const accountOpen = ref(false)
+
+const isCockpit = computed(() => route.path === '/cockpit' || route.path.startsWith('/cockpit/'))
+const isDocs = computed(() => route.path === '/docs' || route.path.startsWith('/docs/'))
 </script>
 
 <template>
@@ -30,27 +33,29 @@ const accountOpen = ref(false)
       <slot name="actions" />
       <UButton
         v-if="!minimal && isLoggedIn"
-        to="/cockpit"
-        variant="ghost"
-        color="neutral"
+        :to="isCockpit ? route.fullPath : '/cockpit'"
+        :variant="isCockpit ? 'subtle' : 'ghost'"
+        :color="isCockpit ? 'primary' : 'neutral'"
         icon="i-lucide-gauge"
         :aria-label="$t('nav.cockpit')"
+        :aria-current="isCockpit ? 'page' : undefined"
         :title="$t('nav.cockpit')"
         class="w-8 px-0 sm:w-auto sm:px-2.5"
-        :class="route.path === '/cockpit' ? 'bg-[var(--brand-wash)] text-[var(--brand)]' : ''"
+        :class="isCockpit ? 'font-semibold' : ''"
       >
         <span class="hidden sm:inline">{{ $t('nav.cockpit') }}</span>
       </UButton>
       <UButton
         v-if="!minimal"
         to="/docs"
-        variant="ghost"
-        color="neutral"
+        :variant="isDocs ? 'subtle' : 'ghost'"
+        :color="isDocs ? 'primary' : 'neutral'"
         icon="i-lucide-book-open"
         :aria-label="$t('nav.docs')"
+        :aria-current="isDocs ? 'page' : undefined"
         :title="$t('nav.docs')"
         class="hidden sm:inline-flex sm:w-8 sm:px-0 md:w-auto md:px-2.5"
-        :class="route.path === '/docs' ? 'bg-[var(--brand-wash)] text-[var(--brand)]' : ''"
+        :class="isDocs ? 'font-semibold' : ''"
       >
         <span class="hidden md:inline">{{ $t('nav.docs') }}</span>
       </UButton>

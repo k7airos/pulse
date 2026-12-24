@@ -129,7 +129,7 @@ interface CockpitPayload {
   }
 }
 
-const props = defineProps<{ websiteId?: string | null }>()
+const props = defineProps<{ websiteId?: string | null, siteName?: string | null }>()
 
 const { t, locale } = useI18n()
 const { formatNum } = useFormat()
@@ -283,6 +283,23 @@ function nodeField(item: Record<string, unknown>, keys: string[], fallback = 'â€
             <h1 class="min-w-0 max-w-full truncate text-base font-semibold text-highlighted">
               {{ $t('cockpit.title') }}
             </h1>
+            <NuxtLink
+              v-if="websiteId && siteName"
+              :to="`/websites/${websiteId}`"
+              data-testid="cockpit-active-scope"
+              class="inline-flex max-w-full items-center gap-1.5 truncate rounded-full border border-[var(--brand)]/35 bg-[var(--brand-wash)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand)] transition-colors hover:border-[var(--brand)]"
+            >
+              <span class="size-1.5 shrink-0 rounded-full bg-[var(--brand)]" aria-hidden="true" />
+              <span class="truncate">{{ siteName }}</span>
+            </NuxtLink>
+            <span
+              v-else-if="!websiteId"
+              data-testid="cockpit-active-scope"
+              class="inline-flex max-w-full items-center gap-1.5 truncate rounded-full border border-default bg-elevated px-2.5 py-0.5 text-xs font-medium text-muted"
+            >
+              <UIcon name="i-lucide-layers" class="size-3 shrink-0" />
+              <span class="truncate">{{ $t('cockpit.globalScope') }}</span>
+            </span>
             <span
               v-if="data && has.relay"
               class="num inline-flex items-center gap-1.5 rounded-full border border-default bg-elevated px-2.5 py-0.5 text-[11px] font-medium text-highlighted"

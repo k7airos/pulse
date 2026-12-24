@@ -150,7 +150,34 @@ export function listConnectorsAndSummary(scopeId: string | null) {
     }]
   }))
 
-  return { connectors, summary }
+  const scopeRows = sqlite.prepare(`
+    SELECT scopeId, channel, MAX(lastAt) AS lastAt
+    FROM (
+      SELECT scope_id AS scopeId, channel, MAX(updated_at) AS lastAt
+      FROM external_metrics_daily${where}
+      GROUP BY scope_id, channel
+      UNION ALL
+      SELECT scope_id AS scopeId, channel, MAX(snapshot_at) AS lastAt
+      FROM external_snapshots${where}
+      GROUP BY scope_id, channel
+    )
+    GROUP BY scopeId, channel
+    ORDER BY lastAt DESC
+  `).all(...args, ...args) as Array<{ scopeId: string, channel: ExternalChannel, lastAt: number }>
+
+  const scopeMap = new Map<string, { scopeId: string, channels: ExternalChannel[], lastAt: number }>()
+  for (const r of scopeRows) {
+    if (!EXTERNAL_CHANNELS.includes(r.channel))
+      continue
+    const entry = scopeMap.get(r.scopeId) || { scopeId: r.scopeId, channels: [], lastAt: 0 }
+    if (!entry.channels.includes(r.channel))
+      entry.channels.push(r.channel)
+    if (Number(r.lastAt || 0) > entry.lastAt)
+      entry.lastAt = Number(r.lastAt || 0)
+    scopeMap.set(r.scopeId, entry)
+  }
+
+  return { connectors, summary, scopes: [...scopeMap.values()] }
 }
 
 export function upsertConnector(input: {
