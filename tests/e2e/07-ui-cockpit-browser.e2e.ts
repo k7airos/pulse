@@ -852,7 +852,7 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
 
           // Fresh visit to /cockpit (no query, no localStorage) auto-selects PastePlus and syncs ?websiteId=
           await page.goto(`${srv.baseUrl}/cockpit`, { waitUntil: 'networkidle' })
-          await page.waitForFunction(expectedId => window.location.search.includes(`websiteId=${expectedId}`), site.id)
+          await page.waitForFunction((expectedId: string) => window.location.search.includes(`websiteId=${expectedId}`), site.id)
           await page.getByTestId('cockpit-active-scope').filter({ hasText: 'PastePlus' }).waitFor({ state: 'visible' })
           expect(await page.evaluate(() => window.localStorage.getItem('pulse_cockpit_scope'))).toBe(site.id)
 
@@ -945,10 +945,10 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
             // Verify localStorage remembers user switching scope when navigating away and clicking top nav back to /cockpit
             await page.getByRole('combobox', { name: /分析范围|Scope/i }).first().click()
             await page.getByRole('option', { name: 'PlainSite' }).click()
-            await page.waitForFunction(expectedId => window.location.search.includes(`websiteId=${expectedId}`), plainSite.id, { timeout: 8_000 })
+            await page.waitForFunction((expectedId: string) => window.location.search.includes(`websiteId=${expectedId}`), plainSite.id, { timeout: 8_000 })
             await page.goto(`${srv.baseUrl}/`, { waitUntil: 'networkidle' })
             await page.getByRole('link', { name: /增长驾驶舱|Growth Cockpit/i }).click()
-            await page.waitForFunction(expectedId => window.location.search.includes(`websiteId=${expectedId}`), plainSite.id, { timeout: 8_000 })
+            await page.waitForFunction((expectedId: string) => window.location.search.includes(`websiteId=${expectedId}`), plainSite.id, { timeout: 8_000 })
             await page.getByTestId('cockpit-active-scope').filter({ hasText: 'PlainSite' }).waitFor({ state: 'visible', timeout: 8_000 })
           }
         }
