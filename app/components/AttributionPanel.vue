@@ -114,11 +114,7 @@ const activeModelLabel = computed(() => {
   return t('attribution.modelSession')
 })
 
-const dayOptions = [
-  { label: '7d', value: 7 },
-  { label: '14d', value: 14 },
-  { label: '30d', value: 30 },
-]
+const dayOptions = computed(() => [7, 14, 30].map(n => ({ label: t('insights.days', { n }), value: n })))
 
 const sourceOptions = computed(() => [
   { label: t('attribution.sourceSite'), value: 'site' as const },
@@ -126,7 +122,9 @@ const sourceOptions = computed(() => [
   { label: t('attribution.sourceCombined'), value: 'combined' as const },
 ])
 
+let seq = 0
 async function load() {
+  const mine = ++seq
   loading.value = true
   localError.value = ''
   try {
@@ -139,15 +137,19 @@ async function load() {
       q.set('allGoals', '1')
     else if (goalId.value && goalId.value !== '__none__')
       q.set('goalId', goalId.value)
-    data.value = await api<AttributionResponse>(
+    const r = await api<AttributionResponse>(
       `/v1/websites/${encodeURIComponent(props.siteId)}/attribution?${q.toString()}`,
     )
+    if (mine === seq)
+      data.value = r
   }
   catch (e: unknown) {
-    localError.value = error.value || (e instanceof Error ? e.message : t('errors.requestFailed'))
+    if (mine === seq)
+      localError.value = error.value || (e instanceof Error ? e.message : t('errors.requestFailed'))
   }
   finally {
-    loading.value = false
+    if (mine === seq)
+      loading.value = false
   }
 }
 

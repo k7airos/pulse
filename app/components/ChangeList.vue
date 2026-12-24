@@ -22,20 +22,7 @@ function bars(r: Row['result'], hasGoal: boolean) {
   return [row(t('insights.before'), r.before!), row(t('insights.after'), r.after!, true)]
 }
 
-// 删除要点两次：第一次变成“确认”，3 秒内再点才删
-const armed = ref('')
-let timer: ReturnType<typeof setTimeout> | undefined
-function remove(id: string) {
-  clearTimeout(timer)
-  if (armed.value === id) {
-    armed.value = ''
-    emit('remove', id)
-    return
-  }
-  armed.value = id
-  timer = setTimeout(() => (armed.value = ''), 3000)
-}
-onBeforeUnmount(() => clearTimeout(timer))
+const { armed, confirm } = useConfirmClick()
 </script>
 
 <template>
@@ -65,7 +52,7 @@ onBeforeUnmount(() => clearTimeout(timer))
           class="-ml-2 mt-1"
           :variant="armed === c.id ? 'solid' : 'ghost'"
           :color="armed === c.id ? 'error' : 'neutral'"
-          @click="remove(c.id)"
+          @click="confirm(c.id, () => emit('remove', c.id))"
         >
           {{ armed === c.id ? $t('insights.removeConfirm') : $t('goals.remove') }}
         </UButton>

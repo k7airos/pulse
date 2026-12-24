@@ -17,6 +17,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { formatNum } = useFormat()
+const { armed, confirm } = useConfirmClick()
 
 const adding = ref(false)
 const name = ref('')
@@ -100,15 +101,19 @@ function pct(r: number) {
             <UButton
               v-if="!readonly"
               size="xs"
-              square
-              variant="ghost"
+              :square="armed !== g.id"
+              :variant="armed === g.id ? 'solid' : 'ghost'"
               color="error"
               icon="i-lucide-trash-2"
-              :aria-label="$t('goals.remove')"
+              :aria-label="armed === g.id ? $t('insights.removeConfirm') : $t('goals.remove')"
               :title="$t('goals.remove')"
-              class="sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
-              @click="emit('remove', g.id)"
-            />
+              :class="armed === g.id ? '' : 'sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100'"
+              @click="confirm(g.id, () => emit('remove', g.id))"
+            >
+              <template v-if="armed === g.id">
+                {{ $t('insights.removeConfirm') }}
+              </template>
+            </UButton>
           </div>
         </div>
         <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-elevated">

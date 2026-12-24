@@ -143,26 +143,28 @@ const localError = ref('')
 const data = ref<CockpitPayload | null>(null)
 const ingestOpen = ref(false)
 
-const dayOptions = [
-  { label: '7d', value: 7 },
-  { label: '14d', value: 14 },
-  { label: '30d', value: 30 },
-]
+const dayOptions = computed(() => [7, 14, 30].map(n => ({ label: t('insights.days', { n }), value: n })))
 
+let seq = 0
 async function load() {
+  const mine = ++seq
   loading.value = true
   localError.value = ''
   try {
     const endpoint = props.websiteId
       ? `/v1/websites/${encodeURIComponent(props.websiteId)}/cockpit?days=${days.value}`
       : `/v1/cockpit?days=${days.value}`
-    data.value = await api<CockpitPayload>(endpoint)
+    const r = await api<CockpitPayload>(endpoint)
+    if (mine === seq)
+      data.value = r
   }
   catch (e: unknown) {
-    localError.value = error.value || (e instanceof Error ? e.message : t('errors.requestFailed'))
+    if (mine === seq)
+      localError.value = error.value || (e instanceof Error ? e.message : t('errors.requestFailed'))
   }
   finally {
-    loading.value = false
+    if (mine === seq)
+      loading.value = false
   }
 }
 

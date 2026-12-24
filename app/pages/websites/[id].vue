@@ -204,7 +204,7 @@ useSeoMeta({
         />
       </template>
 
-      <div v-else class="py-20 text-center text-xs text-muted">
+      <div v-else-if="!error" class="py-20 text-center text-xs text-muted">
         {{ $t('app.loading') }}
       </div>
     </main>

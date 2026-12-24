@@ -31,11 +31,23 @@ const props = withDefaults(defineProps<{
 
 const { formatNum } = useFormat()
 
-const W = 800
+// 按实际宽度画，不整体缩放：否则手机上的字小到看不清，宽屏两侧又空着
+const root = ref<HTMLElement>()
+const W = ref(800)
+let observer: ResizeObserver | undefined
+onMounted(() => {
+  observer = new ResizeObserver(([e]) => {
+    if (e!.contentRect.width)
+      W.value = Math.round(e!.contentRect.width)
+  })
+  observer.observe(root.value!)
+})
+onBeforeUnmount(() => observer?.disconnect())
 const H = computed(() => props.height ?? 220)
-const PAD = { l: 42, r: 44, t: 14, b: 26 }
-const plotW = computed(() => W - PAD.l - PAD.r)
-const plotH = computed(() => H.value - PAD.t - PAD.b)
+// 右侧只有双轴图才有刻度
+const PAD = computed(() => ({ l: 42, r: props.mode === 'dual' ? 44 : 12, t: 14, b: 26 }))
+const plotW = computed(() => W.value - PAD.value.l - PAD.value.r)
+const plotH = computed(() => H.value - PAD.value.t - PAD.value.b)
 
 const itemCount = computed(() => {
   if (props.mode === 'multi')
@@ -44,7 +56,7 @@ const itemCount = computed(() => {
 })
 
 const slot = computed(() => plotW.value / Math.max(itemCount.value, 1))
-const bw = computed(() => Math.max(Math.min(slot.value * 0.56, 30), 4))
+const bw = computed(() => Math.max(Math.min(slot.value * 0.56, 30), 2))
 
 const maxBar = computed(() => {
   const vals = props.points.map(p => safeNum(p.barValue, 0))
@@ -69,24 +81,24 @@ const rightTicks = computed(() => {
 })
 
 function cx(i: number) {
-  return PAD.l + slot.value * i + slot.value / 2
+  return PAD.value.l + slot.value * i + slot.value / 2
 }
 
 function yBar(val: number) {
   const top = leftTicks.value[0] || maxBar.value || 1
   const ratio = Math.min(Math.max(safeNum(val, 0) / top, 0), 1)
-  return PAD.t + plotH.value - ratio * plotH.value
+  return PAD.value.t + plotH.value - ratio * plotH.value
 }
 
 function yLine(val: number) {
   const top = rightTicks.value[0] || maxLine.value || 1
   const ratio = Math.min(Math.max(safeNum(val, 0) / top, 0), 1)
-  return PAD.t + plotH.value - ratio * plotH.value
+  return PAD.value.t + plotH.value - ratio * plotH.value
 }
 
 function yNorm(ratio: number) {
   const r = Math.min(Math.max(safeNum(ratio, 0), 0), 1)
-  return PAD.t + plotH.value - r * plotH.value
+  return PAD.value.t + plotH.value - r * plotH.value
 }
 
 const dualPolyline = computed(() => {
@@ -116,14 +128,14 @@ const xLabels = computed(() => {
   const n = list.length
   if (!n)
     return []
-  const step = Math.max(Math.ceil(n / 7), 1)
+  const step = Math.max(Math.ceil(n / Math.min(7, Math.max(Math.floor(plotW.value / 44), 1))), 1)
   return list
     .map((d, i) => ({
       i,
       x: cx(i),
       text: d.length >= 10 ? d.slice(5, 10) : d,
     }))
-    .filter(item => item.i % step === 0 || item.i === n - 1)
+    .filter(item => item.i === n - 1 || (item.i % step === 0 && (n - 1 - item.i) * slot.value >= 40))
 })
 
 const hoverIdx = ref<number | null>(null)
@@ -138,7 +150,7 @@ const hoveredDay = computed(() => {
 </script>
 
 <template>
-  <div class="relative w-full select-none">
+  <div ref="root" class="relative w-full select-none">
     <svg
       :viewBox="`0 0 ${W} ${H}`"
       preserveAspectRatio="xMidYMid meet"

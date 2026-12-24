@@ -36,6 +36,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { formatNum } = useFormat()
+const { dimLabel, valueLabel, mono } = useDim()
+const { armed, confirm } = useConfirmClick()
 
 const open = ref(false)
 const editingId = ref<string | null>(null)
@@ -59,6 +61,8 @@ const groupByItems = computed(() => [
   { label: t('funnels.groupCountry'), value: 'country' },
   { label: t('funnels.groupExperiment'), value: 'experiment' },
 ])
+
+const groupLabel = computed(() => props.groupBy === 'experiment' ? t('funnels.groupExperiment') : dimLabel(props.groupBy))
 
 const typeItems = computed(() => [
   { label: t('goals.typePath'), value: 'path' as const },
@@ -176,7 +180,7 @@ function pct(r: number) {
               {{ $t('funnels.overallRate', { rate: pct(f.result.steps[f.result.steps.length - 1]!.fromFirst) }) }}
             </span>
           </div>
-          <div v-if="!readonly" class="flex shrink-0 items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100">
+          <div v-if="!readonly" class="flex shrink-0 items-center gap-0.5" :class="armed === f.id ? '' : 'sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100'">
             <UButton
               size="xs"
               square
@@ -189,14 +193,18 @@ function pct(r: number) {
             />
             <UButton
               size="xs"
-              square
-              variant="ghost"
+              :square="armed !== f.id"
+              :variant="armed === f.id ? 'solid' : 'ghost'"
               color="error"
               icon="i-lucide-trash-2"
-              :aria-label="$t('goals.remove')"
+              :aria-label="armed === f.id ? $t('insights.removeConfirm') : $t('goals.remove')"
               :title="$t('goals.remove')"
-              @click="emit('remove', f.id)"
-            />
+              @click="confirm(f.id, () => emit('remove', f.id))"
+            >
+              <template v-if="armed === f.id">
+                {{ $t('insights.removeConfirm') }}
+              </template>
+            </UButton>
           </div>
         </div>
         <div class="mb-1 flex items-center justify-end gap-1.5 px-2 text-[10px] font-medium text-muted sm:gap-2">
@@ -240,13 +248,13 @@ function pct(r: number) {
 
         <div v-if="groupBy && f.result.groups?.length" class="mt-2.5 space-y-1.5 rounded-md border border-default bg-elevated/50 p-2">
           <div class="text-[11px] font-semibold text-muted">
-            {{ $t('funnels.segments') }} ({{ groupBy }})
+            {{ $t('funnels.segments') }} ({{ groupLabel }})
           </div>
           <div class="overflow-x-auto">
             <table class="dt">
               <thead>
                 <tr>
-                  <th>{{ groupBy }}</th>
+                  <th>{{ groupLabel }}</th>
                   <th v-for="(s, si) in f.result.steps" :key="si">
                     #{{ si + 1 }}
                   </th>
@@ -254,8 +262,8 @@ function pct(r: number) {
               </thead>
               <tbody>
                 <tr v-for="g in f.result.groups.slice(0, 8)" :key="g.key">
-                  <td class="font-mono-tight text-highlighted">
-                    {{ g.key || '—' }}
+                  <td class="text-highlighted" :class="mono(groupBy) ? 'font-mono-tight' : ''">
+                    {{ g.key ? valueLabel(groupBy, g.key) : '—' }}
                   </td>
                   <td v-for="(gs, gsi) in g.steps" :key="gsi" class="num text-muted">
                     {{ formatNum(gs.visitors) }} ({{ pct(gs.fromFirst) }})

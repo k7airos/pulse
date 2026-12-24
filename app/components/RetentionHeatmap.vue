@@ -38,31 +38,32 @@ const loading = ref(false)
 const localError = ref('')
 const data = ref<RetentionResponse | null>(null)
 
-const rangeOptions = [
-  { label: '7d', value: '7d' as const },
-  { label: '14d', value: '14d' as const },
-  { label: '30d', value: '30d' as const },
-  { label: '90d', value: '90d' as const },
-]
+const rangeOptions = computed(() => ([7, 14, 30, 90] as const).map(n => ({ label: t('insights.days', { n }), value: `${n}d` as const })))
 
 const granularityOptions = computed(() => [
   { label: t('retention.granularityDay'), value: 'day' as const },
   { label: t('retention.granularityWeek'), value: 'week' as const },
 ])
 
+let seq = 0
 async function load() {
+  const mine = ++seq
   loading.value = true
   localError.value = ''
   try {
-    data.value = await api<RetentionResponse>(
+    const r = await api<RetentionResponse>(
       `/v1/websites/${encodeURIComponent(props.siteId)}/retention?range=${range.value}&granularity=${granularity.value}`,
     )
+    if (mine === seq)
+      data.value = r
   }
   catch (e: unknown) {
-    localError.value = error.value || (e instanceof Error ? e.message : t('errors.requestFailed'))
+    if (mine === seq)
+      localError.value = error.value || (e instanceof Error ? e.message : t('errors.requestFailed'))
   }
   finally {
-    loading.value = false
+    if (mine === seq)
+      loading.value = false
   }
 }
 
