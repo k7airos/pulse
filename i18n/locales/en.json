@@ -487,7 +487,63 @@
     "githubHelp": "u = unique repository visitors over {days}d; Stars and Forks are latest cumulative totals.",
     "zeroLinkHelp": "14-day ratio of (Direct + Organic Search) ÷ t.co referrals to measure word-of-mouth lift.",
     "relayHelp": "Today's deduplicated active relay users (populated via external ingest).",
-    "noSources": "This page brings together data from outside your site: App Store downloads, GitHub visitors and stars, relay nodes. Connect one with Ingest Data at the top right and its card appears."
+    "noSources": "This page brings together data from outside your site: App Store downloads, GitHub visitors and stars, relay nodes, short videos. Connect one with Ingest Data at the top right and its card appears.",
+    "tabVideo": "Short Video",
+    "downloadClicks": "Download clicks",
+    "videoViews": "Short-video views",
+    "videoEngagements": "Short-video engagements"
+  },
+  "video": {
+    "title": "Short-Video 48h Check-up",
+    "help": "Hours {from}–{to} after publishing show best what is wrong with a video.\nLikely stuck: under {views} views after {from} hours.\nWeak opening: more than {leave}% leave within 3 seconds (Douyin reports 2 seconds).\nFew finish: completion below {finish}%.\nCTR beats: share of similar posts with a lower click-through rate. Platforms report different numbers; missing ones show “—”.",
+    "summary": "{posts} posts · {views} views · {flagged} flagged",
+    "updated": "numbers from {time}",
+    "platform": "Platform",
+    "allPlatforms": "All platforms",
+    "platforms": {
+      "bilibili": "Bilibili",
+      "douyin": "Douyin",
+      "channels": "WeChat Channels",
+      "xiaohongshu": "Xiaohongshu"
+    },
+    "span": {
+      "all": "All",
+      "early": "Under {from}h",
+      "window": "{from}–{to}h check-up",
+      "later": "Over {to}h"
+    },
+    "age": "Published",
+    "hours": "{n}h",
+    "days": "{n}d",
+    "takenAt": "numbers from {n}h",
+    "metric": {
+      "views": "Views",
+      "finish": "Finish",
+      "leave": "3s exit",
+      "clickBeats": "CTR beats",
+      "progress": "Progress",
+      "likes": "Likes",
+      "comments": "Cmts",
+      "collects": "Saves",
+      "shares": "Shares",
+      "follows": "Follows"
+    },
+    "verdict": "Check-up",
+    "signalStuck": "Likely stuck: under {n} views after {h}h",
+    "signalLeave": "Weak opening: over {n}% exit in {s}s",
+    "signalFinish": "Few finish: under {n}%",
+    "verdicts": {
+      "flagged": "Flagged",
+      "early": "Under {h}h of data, wait",
+      "partial": "Views fine, no retention data",
+      "ok": "Nothing unusual"
+    },
+    "groupViews": "{n} views in total",
+    "untitled": "Untitled",
+    "empty": "No short-video data yet",
+    "emptyHint": "Once the sync script pushes a snapshot of your posts to this website, each post is listed here per platform.",
+    "emptyHintGlobal": "The data is stored per website. Pick one at the top right; if none has any, wait for the sync script to push a snapshot.",
+    "noMatch": "No posts match this filter"
   },
   "retention": {
     "title": "Deduplicated DAU & Retention",

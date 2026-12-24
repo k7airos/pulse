@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Short videos in the cockpit:** Send numbers from Bilibili, Douyin, WeChat Channels and Xiaohongshu as `custom` metrics ([format](./docs/API.md#short-videos)). The daily trend shows views and engagements next to site visitors, GitHub visitors and `download_click` events, and the new Short Video tab lists every post per platform and marks what went wrong in the first 24–72 hours. `get_cockpit` returns the same as `shortVideo`.
+
 ## 0.5.0 — 2026-12-24
 
 ### Added

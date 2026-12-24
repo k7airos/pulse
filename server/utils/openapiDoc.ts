@@ -966,7 +966,7 @@ function buildDocument(baseUrl: string) {
         get: {
           tags: ['Cockpit'],
           summary: '站点级增长驾驶舱',
-          description: '返回指定站点的 App Store、GitHub、零链接倍率、中继节点快照、三端共振趋势、漏斗、实验与 VOC 汇总。',
+          description: '返回指定站点的 App Store、GitHub、零链接倍率、中继节点快照、三端共振趋势、短视频作品诊断、漏斗、实验与 VOC 汇总。',
           parameters: [
             pathParam('id'),
             { name: 'days', in: 'query', schema: { type: 'integer' }, description: '时间窗天数（1..90，默认 7）' },
@@ -1319,7 +1319,7 @@ function buildDocument(baseUrl: string) {
         get: {
           tags: ['Cockpit'],
           summary: '全局产品增长驾驶舱',
-          description: '聚合 App Store、GitHub、零链接倍率、中继节点、三端共振曲线、实验与 VOC 摘要。',
+          description: '聚合 App Store、GitHub、零链接倍率、中继节点、三端共振曲线、短视频作品诊断、实验与 VOC 摘要。',
           parameters: [
             { name: 'websiteId', in: 'query', schema: { type: 'string' }, description: '可选：限定为单个站点视图' },
             { name: 'days', in: 'query', schema: { type: 'integer' }, description: '时间窗天数（1..90，默认 7）' },

@@ -71,7 +71,7 @@ Ad spend for the diagnosis is ingested as channel `ads` through `POST /v1/channe
 
 | Method | Path | Scope | Description |
 |--------|------|-------|-------------|
-| GET | `/v1/cockpit` | global read | Global multi-surface Growth Cockpit (App Store, GitHub, Zero-Link, Relay, daily series, experiments, VOC). `sources` lists the channels that ever sent data. |
+| GET | `/v1/cockpit` | global read | Global multi-surface Growth Cockpit (App Store, GitHub, Zero-Link, Relay, daily series, short-video posts, experiments, VOC). `sources` lists the channels that ever sent data. |
 | GET | `/v1/websites/:id/cockpit` | read | Website-scoped Growth Cockpit |
 | GET | `/v1/channels` | read | List external channel connectors and summaries |
 | POST | `/v1/channels/connectors` | admin | Create or update an external connector (`appstore`, `github`, `x`, `relay`, `ads`, `custom`) |
@@ -85,6 +85,19 @@ Ad spend for the diagnosis is ingested as channel `ads` through `POST /v1/channe
 | GET | `/v1/experiments/:expId/results` | read | Variant conversion rates, relative lift, and two-proportion Z-test significance (`pValue`, `significant95`) |
 | GET / POST | `/v1/voc` | read / collect | Query VOC feedback with rollups, or ingest single/batch feedback items |
 | PATCH / DELETE | `/v1/voc/:vocId` | admin | Triage status/sentiment/tags or delete a feedback item |
+
+### Short videos
+
+Short-video numbers go into the `custom` channel through `POST /v1/channels/ingest` and show up in the cockpit of the website they are sent to:
+
+| `mode` | `sourceKey` | Content |
+|--------|-------------|---------|
+| `daily` | `short_video_all`, optionally `short_video:<platform>` | `metrics`: `views`, `engagements`, `likes`, `shares`, `collects`, `follows`, `postsCount`, each **gained on that day**, not cumulative. Platform rows are added up only on days without a `short_video_all` row. |
+| `snapshot` | `short_video_posts` | `snapshot.items[]`: `platform`, `postId`, `film`, `title`, `url`, `kind`, `publishedAt`, `capturedAt`, `views`, `likes`, `comments`, `shares`, `collects`, `follows`, `finish`, `leave`, `seen`, `progress`, `clickBeats`. Only the latest snapshot is shown. |
+
+`finish`, `leave`, `progress` and `clickBeats` are percentages from 0 to 100, `seen` is seconds, times are ISO 8601 with an offset. Leave out or send `null` for what a platform does not report.
+
+The cockpit returns the posts as `shortVideo.posts` with `hours` since publishing, `inWindow` (24–72 h) and `signals`: `stuck` (under 200 views once the numbers are 24 h old), `leave` (over 50% exit in the first seconds) and `finish` (under 10% completion). `charts.resonanceDaily` gains `videoViews`, `videoEngagements` and `downloadClicks` (`download_click` events).
 
 ## Administration, Public & MCP
 

@@ -770,6 +770,70 @@ describe('Area 7B: Playwright Browser UI — Auth, Growth Cockpit, i18n & Themes
     expect(m.scrollWidth, `${label}: scrollWidth (${m.scrollWidth}) <= clientWidth (${m.clientWidth})`).toBeLessThanOrEqual(m.clientWidth)
   }
 
+  it('T1-UI-SV: short-video tab explains itself when empty, lists posts per platform, filters them and fits a phone', async () => {
+    const site = (await admin.post('/v1/websites', { name: 'VideoSite', domain: 'video.example', timezone: 'UTC' })).data.website
+    const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
+    const base = { film: 'cat-film', kind: 'video', capturedAt: hoursAgo(1), likes: 3, comments: 0, shares: 1, collects: 2 }
+    const viewports = [{ width: 1440, height: 900 }, { width: 375, height: 812 }]
+    const pageErrors: string[] = []
+
+    for (const [i, viewport] of viewports.entries()) {
+      const ctx = await browser.newContext({ viewport })
+      const page = await ctx.newPage()
+      page.on('pageerror', (e: Error) => pageErrors.push(e.message))
+      const open = async () => {
+        await page.goto(`${srv.baseUrl}/cockpit`, { waitUntil: 'networkidle' })
+        await page.getByRole('combobox').filter({ visible: true }).first().click()
+        await page.getByRole('option', { name: 'VideoSite' }).click()
+        await page.getByRole('button', { name: /短视频诊病|^Short Video$/i }).click()
+        await page.waitForLoadState('networkidle')
+      }
+      const panel = page.getByTestId('short-video-panel')
+      try {
+        await loginViaUi(page, adminUser, adminPassV2)
+        if (i === 0) {
+          await open()
+          await panel.getByText('short_video_posts').waitFor({ state: 'visible' })
+
+          const day = new Date().toISOString().slice(0, 10)
+          await admin.post('/v1/channels/ingest', { websiteId: site.id, channel: 'custom', mode: 'daily', sourceKey: 'short_video_all', day, metrics: { views: 640, engagements: 12 } })
+          await admin.post('/v1/channels/ingest', {
+            websiteId: site.id,
+            channel: 'custom',
+            mode: 'snapshot',
+            sourceKey: 'short_video_posts',
+            snapshot: { items: [
+              { ...base, platform: 'channels', postId: 'c1', title: 'Cat film', publishedAt: hoursAgo(40), views: 120, finish: 4.5, leave: 61, url: null },
+              { ...base, platform: 'xiaohongshu', postId: 'x1', title: 'Cat film XHS', publishedAt: hoursAgo(200), views: 520, url: 'https://www.xiaohongshu.com/explore/x1' },
+            ] },
+          })
+        }
+        await open()
+        const rows = panel.getByText(/^(视频号|WeChat Channels|小红书|Xiaohongshu)$/).filter({ visible: true })
+        await rows.first().waitFor({ state: 'visible' })
+        expect(await rows.count()).toBe(2)
+        expect(await panel.getByText(/疑似卡池|Likely stuck/).filter({ visible: true }).count()).toBe(1)
+        expect(await panel.getByText(/3 秒跳出超 50%|over 50% exit in 3s/).filter({ visible: true }).count()).toBe(1)
+        expect(await panel.getByText(/完播不到 10%|Few finish/).filter({ visible: true }).count()).toBe(1)
+        expect(await panel.innerText()).not.toMatch(/NaN|undefined|null|video\./)
+        await assertNoHorizontalOverflow(page, `/cockpit short video (${viewport.width})`)
+
+        await panel.getByRole('button', { name: /诊病窗口|check-up/ }).click()
+        expect(await rows.count()).toBe(1)
+
+        await page.getByRole('button', { name: /全漏斗转化|Full-Funnel/i }).click()
+        await page.locator('svg[data-chart-mode="resonance"]').waitFor({ state: 'visible' })
+        expect(await page.getByText(/短视频播放|Short-video views/).count()).toBeGreaterThan(0)
+        await assertNoHorizontalOverflow(page, `/cockpit resonance with short video (${viewport.width})`)
+      }
+      finally {
+        await ctx.close()
+      }
+    }
+    expect(pageErrors).toEqual([])
+    expect((await admin.delete(`/v1/websites/${site.id}`)).status).toBe(200)
+  })
+
   it('T2-UI-02: mobile 375x812 viewport renders /cockpit and /websites/:id across all sub-tabs without horizontal overflow', async () => {
     const tempSiteRes = await admin.post('/v1/websites', {
       name: 'MobileOverflowAuditSite_LongName_ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789',

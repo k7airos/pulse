@@ -487,7 +487,63 @@
     "githubHelp": "u 代表近 {days} 天仓库去重独立访客数；右上角 Stars / Forks 为最新累计值。",
     "zeroLinkHelp": "近 14 天 (直接访问 + 自然搜索) ÷ t.co 直链，衡量社媒口播/搜名带来的自然流量倍率。",
     "relayHelp": "中继服务今日去重日活用户数（需通过外部接入上报中继数据）。",
-    "noSources": "这里汇总网站以外的数据：App Store 下载、GitHub 访客和 Star、中继节点。用右上角「外部接入」接上任意一个，对应的卡片就会出现。"
+    "noSources": "这里汇总网站以外的数据：App Store 下载、GitHub 访客和 Star、中继节点、短视频。用右上角「外部接入」接上任意一个，对应的卡片就会出现。",
+    "tabVideo": "短视频诊病",
+    "downloadClicks": "下载点击",
+    "videoViews": "短视频播放",
+    "videoEngagements": "短视频互动"
+  },
+  "video": {
+    "title": "短视频 48h 诊病表",
+    "help": "发布后 {from}–{to} 小时最能看出片子出了什么问题。\n疑似卡池：满 {from} 小时，播放不到 {views}。\n开头留不住：3 秒跳出超过 {leave}%（抖音后台给的是 2 秒跳出）。\n看完的少：完播率低于 {finish}%。\n点击击败：封面标题的点击率超过多少同类。各平台给的数据不一样，没有的显示「—」。",
+    "summary": "{posts} 条 · 共 {views} 播放 · {flagged} 条有异常",
+    "updated": "数据抓取于 {time}",
+    "platform": "平台",
+    "allPlatforms": "全部平台",
+    "platforms": {
+      "bilibili": "B 站",
+      "douyin": "抖音",
+      "channels": "视频号",
+      "xiaohongshu": "小红书"
+    },
+    "span": {
+      "all": "全部",
+      "early": "未满 {from}h",
+      "window": "{from}–{to}h 诊病窗口",
+      "later": "超过 {to}h"
+    },
+    "age": "已发布",
+    "hours": "{n} 小时",
+    "days": "{n} 天",
+    "takenAt": "数据停在 {n} 小时",
+    "metric": {
+      "views": "播放",
+      "finish": "完播率",
+      "leave": "3 秒跳出",
+      "clickBeats": "点击击败",
+      "progress": "播放进度",
+      "likes": "赞",
+      "comments": "评",
+      "collects": "藏",
+      "shares": "转",
+      "follows": "涨粉"
+    },
+    "verdict": "诊断",
+    "signalStuck": "疑似卡池：满 {h}h 不到 {n} 播放",
+    "signalLeave": "开头留不住：{s} 秒跳出超 {n}%",
+    "signalFinish": "看完的少：完播不到 {n}%",
+    "verdicts": {
+      "flagged": "有异常",
+      "early": "数据未满 {h}h，先观察",
+      "partial": "播放正常，平台没给留存数据",
+      "ok": "没有异常"
+    },
+    "groupViews": "合计 {n} 播放",
+    "untitled": "没有标题",
+    "empty": "还没有短视频数据",
+    "emptyHint": "同步脚本把作品快照推到这个站点后，每条作品在各平台的表现会列在这里。",
+    "emptyHintGlobal": "数据按站点存放。先在右上角选一个站点；都没有的话，等同步脚本推来作品快照。",
+    "noMatch": "这个筛选下没有作品"
   },
   "retention": {
     "title": "去重 DAU 与留存分析",

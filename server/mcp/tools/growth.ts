@@ -20,7 +20,7 @@ export function registerGrowthTools(server: McpServer, auth: AuthContext) {
   server.registerTool(
     'get_cockpit',
     {
-      description: 'Get unified Growth Cockpit view: App Store, GitHub, Zero-Link, Relay snapshots, resonance chart, funnels, experiments, and VOC summary.',
+      description: 'Get unified Growth Cockpit view: App Store, GitHub, Zero-Link, Relay snapshots, resonance chart, short-video posts with warning signals (shortVideo), funnels, experiments, and VOC summary.',
       inputSchema: z.object({
         websiteId: z.string().trim().max(64).optional(),
         days: z.number().int().min(1).max(90).optional(),

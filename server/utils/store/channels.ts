@@ -37,7 +37,7 @@ export interface ConnectorSecretRow {
   enabled: boolean
 }
 
-function safeJsonObj(raw: string | null | undefined): Record<string, unknown> {
+export function safeJsonObj(raw: string | null | undefined): Record<string, unknown> {
   if (!raw)
     return {}
   try {
@@ -49,7 +49,7 @@ function safeJsonObj(raw: string | null | undefined): Record<string, unknown> {
   }
 }
 
-function safeJsonArr(raw: string | null | undefined): unknown[] {
+export function safeJsonArr(raw: string | null | undefined): unknown[] {
   if (!raw)
     return []
   try {

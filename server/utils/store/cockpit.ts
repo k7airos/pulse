@@ -8,6 +8,7 @@ import { listExperiments } from './experiments'
 import { goalStats, listGoals, matchSql } from './goals'
 import type { Goal } from './goals'
 import { pctChange } from './overview'
+import { getShortVideoDaily, getShortVideoPosts } from './shortVideo'
 import { queryVoc } from './voc'
 
 function safeJsonObj(raw: string | null | undefined): Record<string, unknown> {
@@ -448,6 +449,15 @@ export function buildCockpit(opts: {
       .slice(0, 10)
   }
 
+  const isGlobal = scopeId === GLOBAL_SCOPE
+  const downloadClicksByDay = new Map((sqlite.prepare(`
+    SELECT day, SUM(events) AS clicks
+    FROM daily_stats
+    WHERE path = '' AND event_name = 'download_click' AND day BETWEEN ? AND ?${isGlobal ? '' : ' AND website_id = ?'}
+    GROUP BY day
+  `).all(startDay, endDay, ...(isGlobal ? [] : [scopeId])) as Array<{ day: string, clicks: number }>).map(r => [r.day, Number(r.clicks || 0)]))
+  const videoByDay = getShortVideoDaily(scopeId, startDay, endDay)
+
   const resonanceDays = dayKeysBetween(startDay, endDay)
   const resonanceDaily = resonanceDays.map(d => ({
     day: d,
@@ -455,6 +465,9 @@ export function buildCockpit(opts: {
     appstoreDownloads: ascByDay.get(d)?.downloads || 0,
     relayDau: relayByDay.get(d)?.dau || 0,
     githubVisitors: ghByDay.get(d)?.visitors || 0,
+    downloadClicks: downloadClicksByDay.get(d) || 0,
+    videoViews: videoByDay.get(d)?.views || 0,
+    videoEngagements: videoByDay.get(d)?.engagements || 0,
   }))
 
   // --- 6. Experiments & VOC Summaries ---
@@ -546,6 +559,7 @@ export function buildCockpit(opts: {
       latestSnapshot,
       history: snapshots,
     },
+    shortVideo: getShortVideoPosts(scopeId, now),
     funnelSummary: {
       externalTop: {
         appstoreImpressions: ascImpressions,

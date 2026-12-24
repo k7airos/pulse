@@ -248,6 +248,7 @@ const hoveredDay = computed(() => {
             :points="s.polyline"
             fill="none"
             :stroke="s.color"
+            :stroke-dasharray="s.dashed ? '6 5' : undefined"
             stroke-width="2"
             stroke-linejoin="round"
             stroke-linecap="round"

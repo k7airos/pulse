@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { getShortVideoPosts } from '~~/server/utils/store/shortVideo'
 import type { DualAxisPoint, ResonanceSeries } from '~/utils/cockpit'
 import { formatMultiplier, formatPctRate, safeNum } from '~/utils/cockpit'
 
@@ -80,7 +81,7 @@ interface CockpitPayload {
   charts: {
     ascDaily: Array<{ day: string, downloads: number, impressions: number }>
     githubDaily: Array<{ day: string, visitors: number, views: number, stars: number }>
-    resonanceDaily: Array<{ day: string, siteUv: number, appstoreDownloads: number, relayDau: number, githubVisitors: number }>
+    resonanceDaily: Array<{ day: string, siteUv: number, appstoreDownloads: number, relayDau: number, githubVisitors: number, downloadClicks: number, videoViews: number, videoEngagements: number }>
   }
   zeroLinkDetails: {
     site: ZeroLinkDetail
@@ -91,6 +92,7 @@ interface CockpitPayload {
     latestSnapshot: RelaySnapshot | null
     history: RelaySnapshot[]
   }
+  shortVideo: ReturnType<typeof getShortVideoPosts>
   funnelSummary: {
     externalTop: {
       appstoreImpressions: number
@@ -136,7 +138,7 @@ const { api, scopes, error } = usePulseAdmin()
 const canCollect = computed(() => scopes.value.includes('collect') || scopes.value.includes('admin'))
 
 const days = ref<number>(7)
-const activeTab = ref<'relay' | 'funnel' | 'experiments' | 'voc'>('funnel')
+const activeTab = ref<'relay' | 'funnel' | 'video' | 'experiments' | 'voc'>('funnel')
 const chartMode = ref<'asc' | 'github' | 'resonance'>('asc')
 const loading = ref(false)
 const localError = ref('')
@@ -197,17 +199,21 @@ const patrolText = computed(() => {
 const has = computed(() => {
   const [appstore, github, relay] = ['appstore', 'github', 'relay'].map(c => !!data.value?.sources.includes(c))
   const z = data.value?.zeroLinkDetails
+  const rows = data.value?.charts.resonanceDaily || []
   return {
     any: appstore || github || relay,
     appstore,
     github,
     relay,
+    downloadClicks: rows.some(r => r.downloadClicks),
+    video: rows.some(r => r.videoViews || r.videoEngagements),
     zeroLink: !!z && [z.site, z.github14d, z.combined].some(d => d.denominator > 0),
   }
 })
 const tabs = computed(() => [
   ...(has.value.relay ? [{ key: 'relay' as const, label: t('cockpit.tabRelay') }] : []),
   { key: 'funnel' as const, label: t('cockpit.tabFunnel') },
+  { key: 'video' as const, label: t('cockpit.tabVideo') },
   { key: 'experiments' as const, label: t('cockpit.tabExperiments') },
   { key: 'voc' as const, label: t('cockpit.tabVoc') },
 ])
@@ -215,7 +221,7 @@ const tab = computed(() => tabs.value.some(x => x.key === activeTab.value) ? act
 const chartPills = computed(() => [
   ...(has.value.appstore ? [{ key: 'asc' as const, label: t('cockpit.chartAsc') }] : []),
   ...(has.value.github ? [{ key: 'github' as const, label: t('cockpit.chartGithub') }] : []),
-  ...(has.value.any ? [{ key: 'resonance' as const, label: t('cockpit.chartResonance') }] : []),
+  ...(has.value.any || has.value.video ? [{ key: 'resonance' as const, label: t('cockpit.chartResonance') }] : []),
 ])
 const chart = computed(() => chartPills.value.find(x => x.key === chartMode.value)?.key ?? chartPills.value[0]?.key)
 
@@ -245,6 +251,13 @@ const resonanceSeries = computed<ResonanceSeries[]>(() => {
     ...(has.value.appstore ? [{ key: 'appstoreDownloads', label: t('cockpit.appstoreDownloads'), color: '#3b82f6', values: rows.map(r => r.appstoreDownloads) }] : []),
     ...(has.value.relay ? [{ key: 'relayDau', label: t('cockpit.relayDau'), color: 'var(--pulse-up)', values: rows.map(r => r.relayDau) }] : []),
     ...(has.value.github ? [{ key: 'githubVisitors', label: t('cockpit.githubVisitors'), color: '#f59e0b', values: rows.map(r => r.githubVisitors) }] : []),
+    ...(has.value.video
+      ? [
+          { key: 'videoViews', label: t('cockpit.videoViews'), color: '#db2777', values: rows.map(r => r.videoViews) },
+          { key: 'videoEngagements', label: t('cockpit.videoEngagements'), color: '#0891b2', dashed: true, values: rows.map(r => r.videoEngagements) },
+        ]
+      : []),
+    ...(has.value.downloadClicks ? [{ key: 'downloadClicks', label: t('cockpit.downloadClicks'), color: '#65a30d', values: rows.map(r => r.downloadClicks) }] : []),
   ]
 })
 
@@ -450,7 +463,7 @@ function nodeField(item: Record<string, unknown>, keys: string[], fallback = 'â€
 
       <!-- TAB 2: FULL-FUNNEL (DEFAULT) -->
       <div v-else-if="tab === 'funnel'" class="space-y-3">
-        <p v-if="!has.any" class="rounded-lg border border-dashed border-default px-4 py-6 text-center text-xs text-muted">
+        <p v-if="!has.any && !has.video && !data.shortVideo.posts.length" class="rounded-lg border border-dashed border-default px-4 py-6 text-center text-xs text-muted">
           {{ $t('cockpit.noSources') }}
         </p>
 
@@ -750,10 +763,13 @@ function nodeField(item: Record<string, unknown>, keys: string[], fallback = 'â€
         </div>
       </div>
 
-      <!-- TAB 3: X & EXPERIMENTS -->
+      <!-- TAB 3: SHORT VIDEO -->
+      <ShortVideoPanel v-else-if="tab === 'video'" :data="data.shortVideo" :website-id="websiteId" />
+
+      <!-- TAB 4: X & EXPERIMENTS -->
       <ExperimentsPanel v-else-if="tab === 'experiments'" :website-id="websiteId" />
 
-      <!-- TAB 4: COMMUNITY & VOC -->
+      <!-- TAB 5: COMMUNITY & VOC -->
       <VocPanel v-else :website-id="websiteId" />
     </template>
 

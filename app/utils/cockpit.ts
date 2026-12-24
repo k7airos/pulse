@@ -8,6 +8,8 @@ export interface ResonanceSeries {
   key: string
   label: string
   color: string
+  /** Keeps lines of the same shape apart where they cover each other. */
+  dashed?: boolean
   values: number[]
 }
 
