@@ -76,6 +76,7 @@ When running on the same machine as the SQLite data directory:
 | "Where should I add ad budget, and where should I cut it?" | `diagnose_acquisition` | Channels, campaigns, referring sites and countries by conversion rate, and by cost per conversion once spend is recorded |
 | "How do more people find me through search and ChatGPT?" | `diagnose_seo_geo` | Pages gaining or losing search visitors, pages AI assistants send people to, pages found in search that AI never sends anyone to |
 | "Where do visitors drop off?" | `diagnose_conversion` | The journey to the goal, the worst funnel step, exit pages, and weak landing pages, devices or browsers |
+| "How did my recent short videos perform across platforms?" | `get_cockpit` | Daily video views, engagements and `download_click` events alongside site traffic, plus `shortVideo.posts` with 24–72h anomaly flags (`stuck`, `leave`, `finish`) |
 | "Did my last change work?" | `list_changes` | Visitors and conversion before and after, next to everyone else over the same days |
 
 Each finding carries a `title`, the `evidence`, a suggested `action`, a `confidence` and, where it can be estimated, an `impact` in conversions. The `url` in the result opens the same findings with charts in Pulse. `websiteId` is only needed when a key can see several sites, and `lang` (`en`, `zh`) sets the language of the wording.

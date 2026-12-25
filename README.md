@@ -83,7 +83,7 @@ Visits from ChatGPT, Perplexity, Gemini, Claude, Copilot, DeepSeek, Doubao, Kimi
 
 A campaign with a fine conversion rate can still be your most expensive one. Enter what each campaign cost, and Pulse compares the price of a conversion and says where to move budget.
 
-![Campaign table with visitors, conversion rate, spend and cost per conversion](./docs/screenshots/campaigns-en.png)
+![Campaign table with visitors, conversion rate, spend and cost per conversion](./docs/screenshots/cost-per-conversion-en.png)
 
 **How to use it:** tag your links with [UTM parameters](#mark-your-campaigns), then open **Diagnosis → Acquisition** and press **Add spend**. Your AI can enter it for you too.
 
@@ -95,14 +95,22 @@ Note what you shipped and when. After a full week, Pulse compares visitors and c
 
 **How to use it:** press **Record a change** next to a finding when the fix goes live, or ask your AI to record it.
 
+### Spot stalled short-video posts early
+
+Publishing the same clip to Bilibili, Douyin, WeChat Channels and Xiaohongshu makes it hard to see which platform got stuck. Send daily totals and post snapshots to Pulse, and the Growth Cockpit puts views and engagements on the same timeline as site visitors and download clicks, then flags posts that stall, lose viewers in the first seconds or rarely get finished.
+
+![Social Media Diagnostics panel grouping multi-platform posts by piece and flagging 24 to 72 hour anomalies](./docs/screenshots/social-diagnostics-en.png)
+
+**How to use it:** send short-video metrics through `POST /v1/channels/ingest` (`channel: "custom"`, [format](./docs/API.md#short-videos)), then open **Growth Cockpit → Social Diagnostics**. Your AI gets the same diagnostics via `get_cockpit`.
+
 ### And the reports you expect
 
-- **Site report:** pages, sources, UTM tags, countries, languages, browsers and devices. Click any row to filter the whole page, and compare with the previous period or the same period last year.
+- **Site report:** pages, events (in their own card), sources, UTM tags, countries, languages, browsers and devices. Click any row to filter the whole page, click a day in the trend chart (or use the keyboard) to inspect that single day, and compare with the previous period or the same period last year. Period, comparison and filters stay in the URL, including on share links.
 - **Goals and funnels:** any event or page can be a goal. Funnels keep strict step order and a time limit between steps, and split by channel, device, country, UTM source or experiment.
 - **Retention:** daily, weekly and monthly active visitors, and return rates from day 0 to day 30.
 - **Attribution:** by session, first touch or last non-direct source, across all five UTM tags. The zero-link multiplier compares direct and search visits with clicks on your X links, to gauge what posts without a link bring in.
 - **Experiments and feedback:** A/B results with lift and significance, and user quotes sorted by source, mood and status.
-- **Growth Cockpit:** App Store downloads, GitHub traffic and stars, and your own metrics next to your sites.
+- **Growth Cockpit:** App Store downloads, GitHub traffic and stars, short-video trends and 24–72h post diagnostics, and your own metrics next to your sites. Remembers the site you picked (`?websiteId=`).
 - **An API for all of it:** [OpenAPI docs](./docs/API.md) on every instance, 40 MCP tools, webhooks, and CSV or JSON import.
 - **English and 简体中文**, light and dark, on desktop and phone.
 
@@ -257,7 +265,7 @@ The full list, and how to run the MCP server locally over `stdio`, are in [docs/
 
 ### Bring in data from elsewhere
 
-Send App Store, GitHub, X or your own metrics to the Growth Cockpit by API, signed webhook, or CSV and JSON import (**Growth Cockpit → Ingest Data**):
+Send App Store, GitHub, X, short-video platforms or your own metrics to the Growth Cockpit by API, signed webhook, or CSV and JSON import (**Growth Cockpit → Ingest Data**):
 
 ```bash
 curl -X POST "https://pulse.example.com/v1/channels/ingest" \
@@ -270,6 +278,8 @@ curl -X POST "https://pulse.example.com/v1/channels/ingest" \
     "metrics": { "downloads": 106, "impressions": 3621 }
   }'
 ```
+
+For Bilibili, Douyin, WeChat Channels and Xiaohongshu daily trends and post-level diagnostics, see [Short videos in docs/API.md](./docs/API.md#short-videos).
 
 ### Use the API
 
